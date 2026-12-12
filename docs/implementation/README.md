@@ -1,34 +1,77 @@
-# Implementação e validação
+# Implementação — validação sistemática e plano de evolução
 
-Os testes abaixo existem em `tests/` e rodam no CI. Eles verificam fórmulas, estrutura e casos sintéticos, mas **não** validam as métricas nas malhas do benchmark.
+Este documento reúne o que já está testado no pacote `src/meshcomparison/`, o que ainda precisa ser validado e as evoluções previstas. A estrutura dos módulos está resumida na [visão geral da documentação](../README.md#user-content-entrada-rápida-para-a-versão-atual).
 
-## Testes existentes
+## 1. O que já está testado
 
-Entre parênteses, o número de testes de cada arquivo (111 no total).
+Os testes abaixo **existem no repositório**; isso não equivale a afirmar que foram executados nesta revisão nem que têm cobertura completa.
 
-| Área | Testes | Limite |
+| Componente | Evidência existente | Limite |
 | --- | --- | --- |
-| Métricas geométricas | [`test_metrics.py`](../../tests/test_metrics.py) (16), [`test_common.py`](../../tests/test_common.py) (6): distância ponto-superfície (face, aresta, vértice), sem piso para a mesma superfície, Chamfer independente de N, deslocamentos conhecidos (CD = HD95 = δ, F em degrau), HD95 robusto a *outliers*, precisão/cobertura, regiões, amostragem reprodutível e proporcional à área | Casos sintéticos |
-| NC, F(τ) e robustez | [`test_robustness.py`](../../tests/test_robustness.py) (8): NC = cos θ, F(τ) monotônica, AUC em [0, 1], invariância à permutação e à re-triangulação, perturbações monotônicas | Uma malha sintética por teste |
-| Preparo e alinhamento | [`test_prepare.py`](../../tests/test_prepare.py) (3), [`test_icp.py`](../../tests/test_icp.py) (7): ICP abaixo/acima do limiar, rotações de até 180° com escala e translação, exportação na escala da GT; inicialização em `test_common.py` | Cópias transformadas de uma GT ([estudo](../results/icp/README.md)) |
-| Leitura de cenas | [`test_io.py`](../../tests/test_io.py) (4): glTF com objeto, chão, linha, câmera e luz; só as malhas entram, a linha é listada | Esqueleto e animação não testados |
-| GTs e manifesto | [`test_gt_check.py`](../../tests/test_gt_check.py) (6): objeto limpo aprovado; base, casca interna, buracos, arquivo ilegível e formato não suportado detectados; manifesto (`datasets/manifest.py`) com campo vazio, arquivo ausente e data anterior ao corte | Limites são gatilhos de revisão |
-| Download do GSO | [`test_fetch_gso.py`](../../tests/test_fetch_gso.py) (5): Fuel simulado; suplente no lugar de objeto ausente, textura junto do `.mtl`, manifesto válido, rede fora do ar interrompe | Download real não testado (Fuel bloqueado aqui) |
-| Percepção | [`test_perceptual.py`](../../tests/test_perceptual.py) (7): PSNR com erro conhecido, máscara, `Inf`/`NaN`, crop, estatísticas finitas | Sem LPIPS/SSIM multivista |
-| Heatmap e renderização | [`test_heatmap.py`](../../tests/test_heatmap.py) (1), [`test_rendering.py`](../../tests/test_rendering.py) (1): escala P95; renderer reutilizado igual a renders avulsos | `test_rendering` exige OpenGL *offscreen* |
-| Gráficos | [`test_plots.py`](../../tests/test_plots.py) (5): intervalo bootstrap, dispersão de amostragem, figuras escritas, métrica sem valores finitos omitida | Não confere o conteúdo visual |
-| GUI (lógica) | [`test_gui_config.py`](../../tests/test_gui_config.py) (10), [`test_worker.py`](../../tests/test_worker.py) (1), [`test_outputs.py`](../../tests/test_outputs.py) (4), [`test_gallery.py`](../../tests/test_gallery.py) (4), [`test_device.py`](../../tests/test_device.py) (6), [`test_view_geometry.py`](../../tests/test_view_geometry.py) (9): comandos, notas da aba geométrica, galerias, dispositivo do LPIPS (CUDA simulado), câmera e chão do visualizador 3D | Não abre a janela |
-| Linhas de comando | [`test_cli.py`](../../tests/test_cli.py) (5): cada ferramenta abre a ajuda como `scripts/<nome>.py` e como `python -m meshcomparison.cli.<nome>` | Só a inicialização |
-| Saídas | [`test_output_schema.py`](../../tests/test_output_schema.py) (3): pipelines em subprocesso (320 × 240 px, 2 vistas em CPU): arquivos, colunas, regiões e figuras | Estrutura, não valores |
+| Erros geométricos entre pontos | [`tests/test_geometry.py`](../../tests/test_geometry.py): nuvens idênticas e deslocamento de um ponto | Não exercita pipeline de malhas completo nem superfície contínua |
+| MSE, amostragem e transformação de caixa | [`tests/test_common.py`](../../tests/test_common.py) | Não comprova convergência robusta de ICP em todas as situações |
+| Device CPU/CUDA e avisos | [`tests/test_device.py`](../../tests/test_device.py) com simulações (*mocks*) | Não confirma GPU real nem execução de LPIPS em CUDA |
+| PSNR e máscaras | [`tests/test_perceptual.py`](../../tests/test_perceptual.py) | Não confirma renderização/LPIPS/SSIM em cenário multivista completo |
+| Preparo comum e exportação alinhada | [`tests/test_prepare.py`](../../tests/test_prepare.py) | Não cobre todas as condições geométricas nem a convergência robusta de ICP |
+| Configuração e worker da GUI | [`tests/test_gui_config.py`](../../tests/test_gui_config.py), [`tests/test_worker.py`](../../tests/test_worker.py) | Worker exercitado em subprocesso para geometria; não abre janela nem valida Qt/PyVistaQt |
+| Leitura de resultados para o viewer | [`tests/test_outputs.py`](../../tests/test_outputs.py) | Não valida a interação real com o viewer 3D |
+| Escala do heatmap (percentil 95) | [`tests/test_heatmap.py`](../../tests/test_heatmap.py) | Não valida a imagem renderizada do heatmap |
+| Reuso do renderer offscreen | [`tests/test_rendering.py`](../../tests/test_rendering.py): renderer reutilizado igual a renders avulsos | Ignorado (*skip*) sem OpenGL offscreen; não compara com o renderer do código original |
+| Galeria de imagens da GUI | [`tests/test_gallery.py`](../../tests/test_gallery.py): pareamento GT/RM por vista e ordenação | Lógica sem Qt; não abre a janela |
+| Schema dos CSVs | [`tests/test_output_schema.py`](../../tests/test_output_schema.py): executa os pipelines em subprocesso e compara colunas com `examples/output/metrics/` | Verifica estrutura, não valores científicos |
 
-## Validação pendente
+O [workflow de CI](../../.github/workflows/ci.yml) chama Ruff, pytest e uma verificação de importação dos pipelines e do worker. Pelo pytest, `test_output_schema.py` e `test_worker.py` executam os pipelines em subprocesso com configuração reduzida (320 × 240 px; 2 vistas perceptuais em CPU) para verificar a estrutura das saídas; o CI **não** valida valores científicos, não roda a configuração padrão (100 vistas, 1600 × 1200 px), não usa CUDA e não faz teste gráfico da GUI.
 
-| Prioridade | Item |
-| --- | --- |
-| Alta | Malhas do benchmark (TripoSR, Stable Fast 3D, InstantMesh, TRELLIS): identidade, transformação e escala conhecidas, deformação, incompletude e densidade |
-| Alta | Estudo de robustez nas GTs do benchmark, com LPIPS |
-| Alta | Convenção de eixos e câmera de entrada de cada conjunto de dados; câmera ortográfica × perspectiva |
-| Alta | Alinhamento de reconstruções reais (formas diferentes da GT, simetrias): conferir a orientação escolhida pela inicialização global |
-| Alta | CI do branch `evaluation-v2`: ainda não executado (só roda em PRs e em `main`) |
-| Média | LPIPS em CUDA × CPU |
-| Média | GUI no Windows e o painel da vista de entrada (no Linux, abas de resultados e visualizador 3D já conferidos) |
+## 2. O que ainda precisa ser implementado e comprovado
+
+| Caso de teste | Resultado esperado / objetivo | Prioridade |
+| --- | --- | --- |
+| Malhas 3D idênticas | Métricas geométricas próximas de zero, sem alinhamento desnecessário | Alta |
+| Translação e rotação controladas | MSE pré/pós-ICP e transformação coerentes | Alta |
+| Escala uniforme | Distinguibilidade entre diferenças dimensionais e alinhamento com escala | Alta |
+| Diferenças de densidade de vértices | Compreender viés das métricas por vizinhos entre vértices | Alta |
+| Buracos e superfícies incompletas | Avaliar robustez, correspondências e localização dos erros | Alta |
+| Deformação localizada | Heatmap e métricas coerentes com regiões modificadas | Alta |
+| Renderização offscreen | Gerar PNGs consistentes com câmeras e parâmetros documentados | Alta |
+| LPIPS/PSNR/SSIM em múltiplas vistas | Validar contratos, máscaras, valores-limite e estabilidade | Alta |
+| Abertura, execução e cancelamento via GUI | Teste manual documentado ou teste Qt automatizado em ambiente compatível | Média |
+| CUDA disponível vs CPU-only | Verificar device real, avisos, metadados e equivalência metodológica | Média |
+
+Separe testes unitários rápidos dos testes de integração pesados. Controle SO, resolução, driver/renderizador, tolerâncias numéricas, parâmetros de câmera e versões de modelo. Um teste sintético que passa **não** demonstra equivalência de resultados entre GPU/CPU ou entre sistemas operacionais.
+
+## 3. Exemplo reproduzível já possível
+
+O código seguinte usa a **função real** `compute_metrics` do pacote, após instalação editável:
+
+```python
+# Verifica que nuvens de pontos idênticas têm distância geométrica nula
+import numpy as np
+from meshcomparison.geometry.metrics import compute_metrics
+
+points = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+result = compute_metrics(points, points.copy())
+
+assert np.isclose(result["chamfer_mean"], 0.0)
+assert np.isclose(result["hausdorff"], 0.0)
+assert np.isclose(result["rmse"], 0.0)
+```
+
+Isso verifica uma propriedade básica de **distâncias entre vértices**; não valida ICP nem avaliação de malhas tridimensionais inteiras.
+
+## 4. Melhoria de arquitetura: fazer depois de proteger as métricas
+
+Potenciais evoluções: amostragem uniforme de superfície, análise topológica, escolha de ICP com/sem escala, PSNR RGB convencional e validação de renderização. A **separação em módulos já foi implementada** em `src/meshcomparison/`, portanto não deve continuar como uma tarefa pendente genérica. Alterações nas definições científicas exigem testes de regressão e documentação (ADR) antes de comparar novos CSVs com o histórico.
+
+## 5. Ajustes recentes da implementação
+
+O preparo compartilhado dos pipelines agora está em [`common/prepare.py`](../../src/meshcomparison/common/prepare.py); a camada GUI foi separada em painéis, supervisor, worker de processo filho e carregador de saídas. A mensagem de progresso do pipeline perceptual também usa agora o número real de vistas (`num_views`). Esses testes cobrem partes isoladas do contrato; não substituem a validação end-to-end e a inspeção da janela em um ambiente gráfico real.
+
+## Critérios de conclusão
+
+- [ ] Casos geométricos controlados (identidade, transformação, deformação, incompletude e densidade) automatizados.
+- [ ] Teste integrado de pelo menos uma execução completa dos pipelines com saídas verificadas.
+- [ ] GPU/GUI, se declaradas suportadas, testadas em ambiente real e documentadas.
+- [ ] Metodologia, parâmetros, tolerâncias e comandos de reprodução registrados.
+- [ ] Resultados comparáveis e exceções conhecidos sem mascarar falhas.
+
+Retorne à [visão geral da documentação](../README.md), ao [guia de Harness](../harness/README.md) ou ao [README principal](../../README.md).

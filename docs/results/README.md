@@ -1,66 +1,120 @@
-# Resultados de exemplo
+# Resultados de exemplo — registro histórico
 
-Par `data/samples/gt.stl` (GT) × `data/samples/mod.stl` (RM), versão atual dos pipelines, executado em 26/10/2026 (Linux, Python 3.13, NumPy 2.5, Trimesh 5.2, CPU).
+## Resumo da execução
 
-- **Preparo:** diagonal da GT = 3,77537 unidades STL; MSE pré-alinhamento (ponto-superfície) = 6,66 × 10⁻⁵ < 10⁻⁴, então o ICP **não** foi acionado.
-- **Vista de entrada:** azimute −135° e elevação 25,264°, só como **ilustração**: o par não tem imagem de entrada.
-- **Qualidade da GT:** o `check_gt.py` dá WARN para `gt.stl` (3 partes separadas, 2,9 % de arestas de borda, 3,7 % de superfície encerrada). O par serve para demonstrar o software, não como GT de benchmark ([guia das GTs](../gt/README.md)).
-- **Dados das figuras:** [`figures/data/`](figures/data/). Cada execução já salva as figuras de métricas por região, F(τ) e perceptual por vista em `<saída>/figures/`; a de incerteza de amostragem exige `python scripts/plot_metrics.py --run <saída> --uncertainty`.
+- O pipeline geométrico e o pipeline perceptual foram executados com os arquivos de exemplo.
+- O MSE simétrico antes do alinhamento foi **0,0000730103** em coordenadas normalizadas, abaixo do limiar configurado de **0,0001**. O alinhamento foi, portanto, ignorado.
+- A diagonal da caixa delimitadora da GT foi **3,77537 unidades STL**. Como os arquivos STL não registram unidade física, os valores em unidades originais devem ser interpretados na unidade usada ao criar as malhas.
+- O pipeline perceptual avaliou **100 vistas** e salvou imagens de comparação das vistas **1, 33 e 66**.
 
 ## Métricas geométricas
 
-| Métrica | Inteira | Visível | Oculta |
-| --- | ---: | ---: | ---: |
-| Parcela da GT | 100 % | 39 % | 61 % |
-| Chamfer | 0,0100 | 0,0187 | 0,0042 |
-| HD95 | 0,0800 | 0,1195 | 0,0261 |
-| F@1% | 0,908 | 0,826 | 0,963 |
-| F@2% | 0,952 | 0,914 | 0,978 |
-| F@5% | 0,998 | 0,995 | 1,000 |
-| AUC‑F | 0,981 | 0,963 | 0,992 |
-| NC | 0,960 | 0,928 | 0,980 |
-
-Chamfer e HD95 em unidades da GT; NC = normal consistency; "Inteira" = superfície inteira.
-
-![Métricas por região](figures/geometric_metrics.png)
-
-![Curva F(τ)](figures/fscore_curve.png)
-
-Neste par, o erro se concentra na região visível pela vista ilustrativa: Chamfer 4,4 vezes e HD95 4,6 vezes maiores, e F@1 % 0,14 menor que na região oculta. Com τ ≥ 5 %, praticamente todas as amostras estão dentro da tolerância (F > 0,99): as diferenças entre regiões estão abaixo de ~3 % da diagonal.
-
-## Incerteza de amostragem
-
-![Dispersão das métricas por número de amostras](figures/sampling_uncertainty.png)
-
-Cinco pares de sementes por N (média ± desvio padrão):
-
-- **Sem viés:** com a distância ponto-superfície ([ADR 0004](../adr/0004-point-to-surface.md)), as médias de Chamfer (0,0026 normalizado), F@1 % (0,908) e normal consistency (0,960) são constantes de 10³ a 3 × 10⁵ amostras. Só o HD95, que é um percentil, ainda se desloca abaixo de ~10⁴ amostras.
-- **Variação entre sementes:** cai com N; com N = 10⁵, o coeficiente de variação é de 0,8 % (Chamfer), 1,0 % (HD95) e ≤ 0,1 % (F-score, AUC-F, normal consistency).
+| Métrica | Resultado normalizado | Resultado nas unidades originais da GT |
+| --- | ---: | ---: |
+| MSE simétrico antes do alinhamento | 0,0000730103 | 0,00104065 unidade² |
+| MSE simétrico após o alinhamento | 0,0000730103 | 0,00104065 unidade² |
+| Chamfer médio | 0,00187183 | 0,00706686 unidade |
+| Hausdorff simétrico | 0,0815869 | 0,308021 unidade |
+| RMSE simétrico | 0,00854461 | 0,0322591 unidade |
 
 ## Métricas perceptuais
 
-100 vistas, 1600 × 1200 px, elevação 25,264°.
+Resumo das 100 vistas calculadas:
 
-| Estatística | PSNR (dB) | SSIM |
-| --- | ---: | ---: |
-| Mínimo | 13,72 | 0,9186 |
-| P25 | 15,57 | 0,9279 |
-| Mediana | 15,90 | 0,9310 |
-| P75 | 16,24 | 0,9382 |
-| Máximo | 17,44 | 0,9445 |
-| Média | 15,73 | 0,9322 |
-| IC 95 % da média | 15,56–15,88 | 0,9310–0,9334 |
+| Métrica | Mínimo | Mediana | Média | Máximo |
+| --- | ---: | ---: | ---: | ---: |
+| LPIPS | 0,0995203 | 0,112826 | 0,114771 | 0,138245 |
+| PSNR (dB) | 8,94537 | 11,1308 | 10,9587 | 12,6710 |
+| SSIM | 0,918553 | 0,930943 | 0,932160 | 0,944466 |
 
-IC: intervalo bootstrap percentil sobre as vistas.
+Os valores perceptuais descrevem as renderizações geradas pelo pipeline e dependem da câmera, do enquadramento e das configurações registradas nos arquivos de métricas. Devem ser comparados usando as mesmas configurações.
 
-![Métricas perceptuais por vista](figures/perceptual_views.png)
+## Visualizações geradas
 
-O **LPIPS não foi calculado** nesta execução, porque os pesos da AlexNet não puderam ser baixados no ambiente. O PSNR e o SSIM não dependem dele. O PSNR cai nas vistas em torno de 150°–190°, a mesma faixa em que o SSIM é mínimo.
+As imagens estão organizadas em duas colunas para facilitar a comparação e reduzir o espaço vertical ocupado no relatório.
 
-## Alinhamento
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Render ortográfico da referência (GT)</strong><br>
+      <img src="../../examples/output/renders/gt_ortho.png" width="100%" alt="Render ortográfico da GT">
+    </td>
+    <td width="50%" align="center">
+      <strong>Render ortográfico da malha avaliada (RM)</strong><br>
+      <img src="../../examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Render ortográfico da RM">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <strong>Heatmap geométrico</strong><br>
+      <img src="../../examples/output/heatmaps/gt_heatmap_ortho.png" width="50%" alt="Heatmap geométrico">
+    </td>
+  </tr>
+</table>
 
-O ICP não foi acionado neste par. A recuperação de transformações conhecidas e o raio de convergência estão na [validação do ICP](icp/README.md).
+### Renders multivista da GT e da RM
 
-## Registro anterior
+As renderizações da mesma vista aparecem lado a lado para comparar a GT e a RM.
 
-`examples/output/` guarda uma execução da **versão anterior** (métricas entre vértices; PSNR dividido por N, 4,77 dB abaixo do atual). Esses números não são comparáveis com os acima; as renderizações da GT e da RM continuam válidas como ilustração.
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Vista 1 — GT</strong><br>
+      <img src="../../examples/output/renders/gt/gt_view001.png" width="100%" alt="Render da GT na vista 1">
+    </td>
+    <td width="50%" align="center">
+      <strong>Vista 1 — RM</strong><br>
+      <img src="../../examples/output/renders/rm/rm_view001.png" width="100%" alt="Render da RM na vista 1">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Vista 33 — GT</strong><br>
+      <img src="../../examples/output/renders/gt/gt_view033.png" width="100%" alt="Render da GT na vista 33">
+    </td>
+    <td width="50%" align="center">
+      <strong>Vista 33 — RM</strong><br>
+      <img src="../../examples/output/renders/rm/rm_view033.png" width="100%" alt="Render da RM na vista 33">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Vista 66 — GT</strong><br>
+      <img src="../../examples/output/renders/gt/gt_view066.png" width="100%" alt="Render da GT na vista 66">
+    </td>
+    <td width="50%" align="center">
+      <strong>Vista 66 — RM</strong><br>
+      <img src="../../examples/output/renders/rm/rm_view066.png" width="100%" alt="Render da RM na vista 66">
+    </td>
+  </tr>
+</table>
+
+### Comparações perceptuais
+
+Cada imagem já mostra GT e RM lado a lado.
+
+<p align="center">
+  <strong>Vista 1</strong><br>
+  <img src="../../examples/output/renders/pairs/pair_view001.png" width="100%" alt="Comparação perceptual da vista 1">
+</p>
+
+<p align="center">
+  <strong>Vista 33</strong><br>
+  <img src="../../examples/output/renders/pairs/pair_view033.png" width="100%" alt="Comparação perceptual da vista 33">
+</p>
+
+<p align="center">
+  <strong>Vista 66</strong><br>
+  <img src="../../examples/output/renders/pairs/pair_view066.png" width="100%" alt="Comparação perceptual da vista 66">
+</p>
+
+## Arquivos de saída
+
+- [`metrics_geometry.csv`](../../examples/output/metrics/metrics_geometry.csv): métricas geométricas agregadas.
+- [`metrics_perceptual.csv`](../../examples/output/metrics/metrics_perceptual.csv): resumo estatístico das métricas por vista.
+- [`per_view_metrics.csv`](../../examples/output/metrics/per_view_metrics.csv): valores de LPIPS, PSNR e SSIM para cada uma das 100 vistas.
+- [`run_metadata.csv`](../../examples/output/metrics/run_metadata.csv): parâmetros e caminhos usados na execução perceptual.
+- [`aligned/rm_aligned.ply`](../../examples/output/aligned/rm_aligned.ply): malha avaliada exportada pelo pipeline geométrico.
+- [`heatmaps/gt_heatmap_colored.ply`](../../examples/output/heatmaps/gt_heatmap_colored.ply): malha com cores do heatmap.
+
+Os CSVs de execução registram caminhos locais das malhas; eles podem variar em outra máquina. [`environment.yml`](../../environments/environment.yml) lista as dependências gerais, enquanto [`environment-lock.yml`](../../environments/environment-lock.yml) fixa as versões exportadas do ambiente Windows `meshEval`. Esse ambiente usa PyTorch CPU-only, sem CUDA; portanto, a aceleração CUDA não foi testada. O pipeline perceptual executou em CPU. A execução de exemplo não é uma validação end-to-end desses cenários. Há testes unitários de pontos idênticos, deslocamento e transformações, mas a análise sistemática de malhas deslocadas, redimensionadas, com buracos ou densidades diferentes continua pendente no [plano de validação](../implementation/README.md). As instruções de instalação estão na seção [Installation](../../README.md#user-content-installation) do README principal.

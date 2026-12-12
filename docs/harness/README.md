@@ -1,45 +1,136 @@
-# Agent Harness
+# Agent Harness — Mesh Comparison
 
-Conjunto de instruções, testes, CI e regras de revisão que tornam as alterações feitas com Codex, Claude Code ou outros agentes **reprodutíveis, verificáveis e rastreáveis**. Não é um agente autônomo: os ciclos continuam supervisionados.
+> **Estado:** documentação e plano de evolução; **não** significa que um harness autônomo completo esteja implementado.
+>
+> **Escopo:** inventário inicial realizado na `main` em **18/10/2026**, atualizado na branch `single-view-3d-reconstruction` em 19/10/2026 (pacote `src/meshcomparison/`, pipelines científicos acionados pela interface gráfica PySide6/PyVista). Os status refletem arquivos e configurações; execução de testes e proteção remota precisam ser comprovadas.
 
-## Estado
+## 1. O que é *harness*?
 
-✅ implementado · 🟡 parcial · ❓ não demonstrado
+Um **agent harness** é o conjunto de mecanismos ao redor de um modelo de linguagem que lhe permite executar tarefas de desenvolvimento de forma controlada: instruções e contexto, ferramentas e permissões, ambiente reproduzível, critérios de aceitação, execução de testes, revisão, observabilidade e ciclos de feedback. O modelo **não** se confunde com esse ambiente.
 
-| Elemento | Estado | Evidência |
-| --- | :---: | --- |
-| Instruções para agentes | ✅ | [AGENTS.md](../../AGENTS.md): planejamento, testes, relato honesto e proveniência de IA |
-| Métricas e alinhamento definidos | ✅ | [ADRs](../adr/) 0001–0005 |
-| Testes e lint | 🟡 | 111 testes pytest em 20 arquivos ([inventário](../implementation/README.md)); localmente 110 passam e 1 depende do download dos pesos do LPIPS. Ruff sem erros. Faltam as malhas do benchmark |
-| GUI | 🟡 | Lógica testada; no Linux, abas de resultados (Qt *offscreen*) e visualizador 3D (Xvfb) conferidos. Windows e painel da vista de entrada não conferidos |
-| CI (GitHub Actions) | 🟡 | Lint, testes e import dos pipelines em push para `main` e em PRs; não valida valores, CUDA nem a janela da GUI. O branch `evaluation-v2` ainda não passou pelo CI (sem PR aberto) |
-| Ambiente reproduzível | 🟡 | [environment.yml](../../environments/environment.yml) sem versões fixas; snapshots em [environment-lock.yml](../../environments/environment-lock.yml) e [requirements-windows-cu128.txt](../../environments/requirements-windows-cu128.txt) |
-| Proveniência de IA | ✅ | Hook `.githooks/commit-msg` e trailer `AI-Agent` |
-| Proteção de branch e revisão | ❓ | Configuração remota não auditada |
-| Ciclo supervisionado registrado | ❓ | Tarefa → testes → relatório ainda não documentado |
+**Harness** não é **harmless**. *Harmless* descreve uma propriedade desejável de segurança de IA; *harness* é a estrutura técnica que coordena agentes. Ter boa documentação e CI deixa um repositório **mais preparado para agentes**, mas não prova que ele já execute ciclos autônomos.
 
-## Fluxo
+Neste projeto, a finalidade proposta não é substituir o pipeline científico por IA: é tornar as modificações no software de comparação de malhas **reprodutíveis, rastreáveis, testáveis e seguras**, inclusive quando feitas com Codex, Claude Code ou outro agente.
+
+### Abrangência do projeto
+
+- **GT (ground truth)** e **RM (reconstructed mesh)** são processadas por `src/meshcomparison/geometry/pipeline.py` e `src/meshcomparison/perceptual/pipeline.py`, com entradas de exemplo em `data/samples/`.
+- Open3D auxilia no alinhamento ICP; Trimesh, NumPy e SciPy dão suporte à geometria; `pyrender` gera renderizações; LPIPS, PSNR e SSIM avaliam imagens.
+- Métricas e imagens são artefatos reproduzíveis **desde que** entradas, parâmetros, versões, câmera e ambiente sejam controlados.
+- **Não alterar silenciosamente a metodologia:** mudanças em ICP, escala, amostragem de vértices/superfícies, câmera, iluminação, máscaras ou métricas exigem avaliação de regressão e atualização da documentação.
+
+### Execução das avaliações: exclusivamente pela interface
+
+O fluxo operacional do Mesh Comparison é **GUI-first**: o usuário seleciona as malhas GT e RM, inicia a avaliação geométrica e/ou perceptual e acompanha os resultados pela interface desktop. A GUI utiliza `src/meshcomparison/gui/runner.py` para iniciar os pipelines em subprocessos internos, mantendo o processamento separado do visualizador 3D. Esses subprocessos, scripts internos e testes automatizados são detalhes de implementação, **não** modos alternativos de uso documentados.
+
+**Distinção importante:** comandos de instalação, `ruff`, `pytest` e eventuais testes automatizados dos módulos continuam apropriados para desenvolvimento, CI e regressão científica. Eles não substituem a execução da aplicação pela interface nem devem ser apresentados como instruções de uso para o usuário final. Para a baseline funcional, validar o fluxo completo da GUI e registrar as saídas produzidas por ela.
+
+## 2. Inventário do que já existe
+
+**Legenda:** ✅ implementado/arquivo verificado · 🟡 presente, mas com limites relevantes · ❌ ausente no escopo verificado · ❓ não demonstrado/verificação insuficiente.
+
+| Elemento | Estado | Para que serve no harness | Evidência / ressalva |
+| --- | :---: | --- | --- |
+| Documentação técnica estruturada | ✅ | Contexto e mapa do repositório | [README principal](../../README.md) e [documentação](../README.md) |
+| Documentação de implementação | 🟡 | Transferência de conhecimento e plano de evolução | [Guia de implementação](../implementation/README.md) com testes existentes e validação pendente; os tutoriais passo a passo foram removidos em 24/10/2026 |
+| Ambiente Conda declarado | ✅ | Instalação do projeto e execução de tarefas/testes | [environment.yml](../../environments/environment.yml) inclui GUI, mas deixa dependências sem pin; a validação limpa da branch atual ainda precisa ser registrada |
+| Dependências com versões registradas | 🟡 | Ajuda a reproduzir snapshots específicos | [environment-lock.yml](../../environments/environment-lock.yml) é um snapshot Windows CPU anterior à GUI; [requirements-windows-cu128.txt](../../environments/requirements-windows-cu128.txt) registra outro snapshot pip com GUI e PyTorch CUDA 12.8 |
+| Testes com pytest | 🟡 | Permitem verificar alterações | [Testes](../../tests/) para métricas de pontos, MSE/transformações, preparo e exportação alinhada, CPU/CUDA simulado, PSNR/máscaras, escala do heatmap, reuso do renderer, configuração/worker/galeria/saídas da GUI e schema dos CSVs (ver [inventário](../implementation/README.md)); **equivalência científica com o original ainda não comprovada** |
+| Lint com Ruff | ✅ | Verifica padrões de código | Etapa `ruff check .` no [CI](../../.github/workflows/ci.yml) |
+| GitHub Actions | ✅ | Automatiza verificações de CI | Push em `main` e pull requests; executa lint, testes (incluindo execução dos pipelines em subprocesso com configuração reduzida) e verificação de importação dos pipelines e do worker |
+| Pipelines de processamento | ✅ | Processamento científico acionado pela GUI | [Geometria](../../src/meshcomparison/geometry/pipeline.py) e [avaliação perceptual](../../src/meshcomparison/perceptual/pipeline.py); a interface inicia processos internos via [runner](../../src/meshcomparison/gui/runner.py), sem expor execução independente ao usuário |
+| Instruções específicas para agentes | ✅ | Definem regras de atuação, comandos e limites | [AGENTS.md](../../AGENTS.md), comum a Codex, Claude Code e demais agentes (o antigo `CLAUDE.md` foi removido em 24/10/2026); leitura dos contratos CC-01–CC-13 obrigatória |
+| Ciclo autônomo de correção e validação | ❓ | Permite ao agente testar, diagnosticar, corrigir e revalidar | Não demonstrado por arquivos auditados; CI **não** equivale a agente autônomo |
+| Testes de regressão científica abrangentes | 🟡 | Protegem a validade das métricas | [Plano de validação](../implementation/README.md) separa casos unitários existentes dos cenários de malhas e renderização ainda pendentes |
+| Proteção de branch e revisões obrigatórias | ❓ | Impede merge sem critérios e aprovação | Configuração remota do GitHub não auditada |
+| Rastro de tarefas/execuções de agente | ❓ | Documenta decisões, evidências e falhas | Não demonstrado no escopo verificado |
+| Interface desktop PySide6/PyVistaQt | ✅ | Permite inspecionar modelos e resultados | [Código](../../src/meshcomparison/gui/main_window.py) e [instruções de uso no README](../../README.md#user-content-validate-on-windows); teste gráfico real ainda não documentado |
+
+> Os ícones registram **evidência de arquivos/configuração**, não porcentagens de conclusão. Há testes unitários reais no diretório `tests/`, mas eles não asseguram que todos os cenários científicos estejam testados; a execução e o resultado de cada workflow também devem ser conferidos no GitHub Actions.
+
+## 3. Fluxo desejável
+
+O diagrama abaixo representa um **fluxo-alvo**, não uma funcionalidade que já está rodando automaticamente.
 
 <p align="center">
-  <img src="assets/fluxo-harness.svg" width="75%" alt="Fluxo do Agent Harness: solicitação, agente, contexto do repositório, implementação e validação, CI, revisão humana e integração autorizada">
+  <img src="assets/fluxo-harness.svg" width="75%" alt="Fluxo desejável do Agent Harness: solicitação, agente, contexto do repositório, implementação e validação, CI, revisão humana e integração autorizada. O fluxo retorna à implementação quando há falhas.">
 </p>
 
-Solicitação com critérios de aceite → agente com permissões limitadas → leitura do contexto → alteração em branch isolada → testes locais → CI no PR → revisão humana → merge autorizado. Falhas são registradas e corrigidas sem ocultar resultados. Mudanças nas definições das métricas exigem um ADR, testes determinísticos e a comparação dos resultados antes e depois.
+Fluxo recomendado: **solicitação com critérios de aceitação → agente com permissões limitadas → leitura do contexto do repositório → alteração em branch isolada → validação local → CI no pull request → revisão humana → merge autorizado**. Quando os testes falharem, registrar a falha e iterar sem ocultar resultados; quando houver ambiguidade científica, pedir decisão humana.
 
-## Próximas ações
+### Instruções e contratos científicos já versionados
 
-1. Abrir o PR de `evaluation-v2` para `main` para que o CI rode sobre as mudanças.
-2. Registrar uma baseline da versão atual nas malhas do benchmark: commits, hashes, parâmetros, dependências e resultados.
-3. Estender os testes para malhas reais (identidade, transformação e escala conhecidas, deformação, incompletude, densidade).
-4. Rodar o [estudo de robustez](../results/robustness/README.md) e o [estudo do ICP](../results/icp/README.md) nas GTs do benchmark, com LPIPS.
-5. Ativar a proteção de branch com status checks e revisão obrigatória.
-6. Registrar um ciclo supervisionado completo de agente, com logs, testes e relatório.
+- [AGENTS.md](../../AGENTS.md): regras gerais obrigatórias para Codex, Claude Code e demais agentes (arquivo único de instruções desde a remoção do `CLAUDE.md`); define planejamento, limites de alterações, validação e aprovação humana.
+- [CONTRATOS-CIENTIFICOS.md](CONTRATOS-CIENTIFICOS.md): **referência metodológica obrigatória** (CC-01–CC-13), baseada no [código original de Thiago Figueiro Ribeiro](https://github.com/ThiagoFigueiroRibeiro/MeshComparison). Registra normalização, distâncias entre vértices, ICP, heatmap, câmeras, PSNR legado, SSIM, LPIPS, CSVs e proveniência.
 
-## Referências
+**Regra:** alterações metodológicas exigem aprovação humana, ADR, baseline comparativa e testes; otimizações de interface e desempenho não devem alterar silenciosamente resultados científicos. A existência dos documentos não comprova a execução de testes de equivalência nem garante, por si só, a obediência dos agentes.
 
-- Anthropic — [Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps) (2026): separação entre planejamento, implementação e avaliação; critérios de aceite explícitos.
-- OpenAI — [Harness engineering](https://openai.com/index/harness-engineering/) (2026): documentação como fonte de verdade e legibilidade do repositório para agentes.
-- Microsoft — [Understand agent harnesses](https://code.visualstudio.com/docs/agents/concepts/agent-harnesses): distinção entre o modelo e o ambiente de contexto, ferramentas e execução.
-- OpenAI Cookbook — [Using PLANS.md for multi-hour problem solving](https://developers.openai.com/cookbook/articles/codex_exec_plans): planejamento rastreável de tarefas longas.
-- Claude Code — [Memory](https://code.claude.com/docs/en/memory) e [Hooks](https://code.claude.com/docs/en/hooks): instruções persistentes e verificações automáticas.
-- GitHub Docs — [Workflows](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows) e [Branch protection rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule).
+## 4. O que falta para um harness mais completo?
+
+Não existe uma certificação universal de “harness completo”. Neste projeto, adotamos a seguinte **definição operacional de pronto**, sem exigir um orquestrador novo:
+
+1. **Instruções versionadas — arquivos presentes:** `AGENTS.md` já estabelece regras, comandos e limites; verificar sua aplicação em tarefas reais.
+2. **Contexto navegável — parcial:** contratos científicos CC-01–CC-13 já documentados; mapa de arquitetura e ADRs ainda precisam ser avaliados.
+3. **Ambiente verificável**: dependências consistentes, entradas de teste pequenas e execução das avaliações pela interface em ambientes suportados.
+4. **Critérios objetivos**: testes unitários, integração, propriedades geométricas, regressão de renderização e tolerâncias explícitas.
+5. **Gates de CI**: status checks, proteção de branch, revisão de pull requests e logs reproduzíveis.
+6. **Ciclo de agente assistido**: receber tarefa, consultar contexto, planejar, alterar, rodar checks, diagnosticar falhas, revalidar e produzir relatório verificável; sem merge automático sem autorização explícita.
+7. **Rastreabilidade e segurança**: menor privilégio, isolamento de ambiente, sem segredos em logs, trilha de decisões, aprovações humanas para ações sensíveis.
+8. **Avaliação recorrente do processo**: medir taxa de êxito das tarefas, falhas reabertas, regressões, manutenção da documentação e qualidade dos artefatos.
+
+### Arquitetura recomendada
+
+| Camada | Ferramentas / artefatos | Responsabilidade |
+| --- | --- | --- |
+| Motor de execução do agente | Codex ou Claude Code | Decidir chamadas de ferramentas **sob permissões definidas**; não é parte do pipeline científico |
+| Orientação | [AGENTS.md](../../AGENTS.md), [contratos científicos](CONTRATOS-CIENTIFICOS.md) e ADRs | Instruções versionadas e referência metodológica |
+| Execução | Interface desktop PySide6/PyVistaQt; pipelines internos acionados pela GUI | Executar avaliações GT × RM e produzir artefatos |
+| Verificação | Ruff, pytest, cenários de malhas e validações de saída | Detectar erros e regressões |
+| Integração | Git, PR, GitHub Actions, regras de branch | Impedir integração de mudanças não verificadas |
+| Evidências | Resultados de testes, logs sem segredos e relatório de PR | Sustentar aprovação ou correção |
+
+**Importante:** usar um agente com um harness próprio (Codex/Claude Code) não requer implementar outro motor de agentes. O trabalho prioritário é aumentar a **confiabilidade verificável deste repositório**.
+
+## 5. Guia completo: implantação desde o primeiro commit
+
+O [**guia de implantação do Harness**](step-by-step/README.md) agora atende a **dois cenários**:
+
+- **Projeto novo:** especificar arquitetura, contexto do agente, ambiente, testes, CI, segurança e avaliação desde a primeira versão — sem depender de adaptações posteriores.
+- **Projeto existente (Mesh Comparison):** reutilizar os componentes já implantados e executar apenas o que está parcial, ausente ou não comprovado.
+
+**Importante:** a existência de uma ferramenta (como `pytest` ou GitHub Actions) não significa que o harness supervisionado esteja integralmente operacional. A matriz da documentação separa **status das funcionalidades** e **critérios de conclusão das etapas**.
+
+| Ordem | Etapa e uso |
+| --- | --- |
+| 00 | [Planejamento e arquitetura desde o zero](step-by-step/00-planejamento-e-arquitetura.md) |
+| 01 | [Ambiente reproduzível e baseline](step-by-step/01-auditoria-e-linha-de-base.md) |
+| 02 | [Instruções e contexto dos agentes](step-by-step/02-instrucoes-e-contexto.md) |
+| 03 | [Testes e regressões desde a primeira funcionalidade](step-by-step/03-testes-e-regressoes.md) |
+| 04 | [CI, revisão e proteção de branches](step-by-step/04-ci-e-protecao.md) |
+| 05 | [Ciclo supervisionado de agentes e segurança](step-by-step/05-ciclo-assistido-e-seguranca.md) |
+| 06 | [Avaliação, evidências e manutenção](step-by-step/06-evidencias-e-aceite.md) |
+| 07 | [Modelo reutilizável para futuros projetos](step-by-step/07-modelo-reutilizavel.md) |
+
+A documentação informa, em cada etapa, **como construir do zero, o que já existe no Mesh Comparison, o que falta e como verificar a conclusão**.
+
+### Próximas ações prioritárias
+
+1. Registrar uma **baseline executada** do código original e da implementação atual: commits, hashes das malhas, parâmetros, dependências e resultados. Na versão atual, coletar os resultados pela interface gráfica.
+2. Estender os testes existentes com os cenários científicos T-01 a T-10 definidos nos [contratos](CONTRATOS-CIENTIFICOS.md), com tolerâncias justificadas.
+3. Comparar métricas e renderizações entre as duas versões com as mesmas entradas e configurações; não declarar equivalência sem evidências.
+4. Documentar decisões arquiteturais (ADRs) e verificar controles efetivos de branch, CI e revisão humana.
+5. Executar e registrar um ciclo supervisionado de Codex ou Claude Code, com logs, testes e relatório de revisão.
+
+**Situação atual:** instruções e contratos documentados; validação científica comparativa, aprovação de mudanças metodológicas e ciclo supervisionado ainda não demonstrados como concluídos.
+
+## 6. Referências e leitura complementar
+
+Todas as referências técnicas utilizadas neste plano foram organizadas no catálogo:
+
+**[Referências sobre Agent Harness — docs/harness/REFERENCIAS.md](REFERENCIAS.md)**
+
+O arquivo reúne materiais da **Anthropic**, **OpenAI**, **VS Code / Microsoft**, **Claude Code** e **GitHub**, incluindo o artigo da OpenAI em português e o material da Anthropic sobre *long-running application development*.
+
+O **CanIRun.ai** está separado como recurso **complementar para IA local**: suas estimativas de hardware podem ser úteis se forem estudados agentes locais, mas não são evidência de implementação de um harness.
+
+As referências apresentam **boas práticas e possibilidades**, não garantem que uma funcionalidade já esteja habilitada no repositório. Reavaliar recomendações em novas versões de agentes, GitHub Actions e bibliotecas.

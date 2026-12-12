@@ -1,53 +1,58 @@
 # Documentação — Mesh Comparison
 
-| Documento | Conteúdo |
-| --- | --- |
-| [README principal](../README.md) | Visão geral, métricas, instalação, uso, saídas e limitações |
-| [Métricas recentemente adotadas](metricas-adotadas.md) | Explicação das novas métricas, mudanças em métricas herdadas e diferenças em relação ao código antigo |
-| [ADRs](adr/) | Decisões sobre as métricas: [0001](adr/0001-evaluation-v2.md) amostras de superfície · [0002](adr/0002-robustness-study.md) NC, F(τ) e estudo de robustez · [0003](adr/0003-single-metric-standard.md) padrão único · [0004](adr/0004-point-to-surface.md) ponto-superfície · [0005](adr/0005-icp-global-start.md) ICP com início global |
-| [Implementação e validação](implementation/README.md) | Testes existentes e validação pendente |
-| [Escolha das GTs](gt/README.md) | Como escolher e limpar malhas de referência sem contaminação do treino; manifesto e verificador |
-| [Resultados de exemplo](results/README.md) | Métricas e gráficos do par de exemplo |
-| [Estudo de robustez](results/robustness/README.md) | Invariância à triangulação e sensibilidade das métricas; roteiro do artigo |
-| [Validação do ICP](results/icp/README.md) | Recuperação de rotação, escala e translação conhecidas, antes e depois da inicialização global |
-| [Agent Harness](harness/README.md) | Desenvolvimento assistido por agentes: estado, fluxo e referências |
-| [Artigo e referências](https://github.com/lianeheidemann/mesh-comparison-article) | Repositório privado `mesh-comparison-article` |
+Esta é a navegação da documentação para a versão atual do projeto, organizado como pacote Python em `src/meshcomparison/`. Os exemplos de resultados são um registro histórico; mudanças na estrutura do projeto não equivalem a uma nova execução validada. A pasta [`archived/`](archived/README-v1.md) guarda READMEs de versões anteriores e não deve ser usada como instrução de instalação ou execução.
 
-## Arquitetura
+| Área | Conteúdo | Quando consultar |
+| --- | --- | --- |
+| [Avaliação de malhas 3D](https://github.com/lianeheidemann/mesh-comparison-article/tree/main/avaliacao-geometrica) | Conceitos, métricas geométricas e perceptuais, aplicações e limitações (movido para o repositório privado `mesh-comparison-article`) | Antes de interpretar métricas |
+| [Implementação e evolução](implementation/README.md) | Testes existentes, lacunas de validação e plano de evolução | Ao estudar ou alterar o código |
+| [Interface desktop](../README.md#user-content-run) | Instalação, execução e validação da GUI PySide6/PyVistaQt (seções do README principal) | Para inspecionar GT, RM, heatmap e relatórios |
+| [Resultados de exemplo](results/README.md) | Métricas e imagens de uma execução previamente registrada | Para consultar um conjunto específico de resultados |
+| [Referências e chamadas](https://github.com/lianeheidemann/mesh-comparison-article) | Movidas para o repositório privado `mesh-comparison-article` (`references/` e `conferences/`) | Para consultar fontes e oportunidades de publicação |
+| [Agent Harness](harness/README.md) | Estado do desenvolvimento assistido por agentes, guardrails e roteiro reutilizável | Para organizar futuras implementações via LLM |
+| [Referências sobre Harness](harness/REFERENCIAS.md) | Fontes oficiais e materiais complementares | Para fundamentar decisões e arquitetura |
 
-Visão geral do fluxo no [diagrama do README](../README.md#user-content-how-it-works). Abaixo, quem importa quem entre os pacotes (seta = "usa"); `common/` não depende de nenhum outro:
+## Arquitetura atual
 
 ```mermaid
 flowchart LR
-    GUI["gui/"] -->|subprocesso: gui/worker.py| GEO["geometry/"]
-    GUI -->|subprocesso: gui/worker.py| PER["perceptual/"]
-    GUI --> COM["common/"]
-    CLI["cli/"] --> DS["datasets/"]
-    CLI --> AN["analysis/"]
-    CLI --> COM
-    DS -->|formatos aceitos| AN
-    GEO -->|câmeras da visibilidade| PER
-    GEO -->|figuras| AN
-    PER -->|figuras| AN
-    AN -->|métricas dos estudos| GEO
-    AN -->|métricas dos estudos| PER
-    GEO --> COM
-    PER --> COM
-    AN --> COM
+    GT["Malha de referência (GT)"] --> INPUTS["Entradas e configuração"]
+    RM["Malha reconstruída (RM)"] --> INPUTS
+    GUI["Interface desktop PySide6"] --> RUNNER["QProcess e worker por pipeline"]
+    API["API Python: run_pipeline"] --> GEO["Pipeline geométrico"]
+    API --> PER["Pipeline perceptual"]
+    RUNNER --> GEO
+    RUNNER --> PER
+    INPUTS --> GEO
+    INPUTS --> PER
+    GEO --> GEOPREP["Preparação das malhas: normalização e ICP condicional"]
+    PER --> PERPREP["Preparação das malhas: normalização e ICP condicional"]
+    GEOPREP --> GEOM["Chamfer, Hausdorff, RMSE e mapa de calor"]
+    PERPREP --> PERCEPT["Renderizações multivista: LPIPS, PSNR e SSIM"]
+    GEOM --> OUT["Resultados: CSV, PLY e PNG"]
+    PERCEPT --> OUT
+    OUT --> VIEW["GUI: visualizador 3D, galeria e resultados"]
 ```
 
-As setas entre `analysis/` e os pipelines ligam módulos diferentes (`plots.py` não importa os pipelines; `robustness.py` importa as métricas), então não há importação circular.
+Na GUI, os pipelines selecionados são executados em processos filhos sequencialmente; a API Python chama os mesmos módulos diretamente. A estrutura dos módulos está resumida abaixo; o [guia de implementação](implementation/README.md) registra testes e validação pendente, e a seção [Validate on Windows](../README.md#user-content-validate-on-windows) do README principal descreve como operar a interface.
 
-## Módulos (`src/meshcomparison/`)
+## Entrada rápida para a versão atual
 
-| Pacote | Responsabilidade | Arquivos |
-| --- | --- | --- |
-| `common/` | Base compartilhada: leitura de malhas e cenas (só triângulos), amostragem, distâncias, preparo e ICP, renderização, dispositivo | `io.py`, `sampling.py`, `distances.py`, `alignment.py`, `prepare.py` |
-| `geometry/` | Pipeline geométrico: métricas, regiões visível/oculta, heatmap | `metrics.py`, `visibility.py`, `heatmap.py`, `pipeline.py` |
-| `perceptual/` | Pipeline perceptual: câmeras, máscaras e crop, LPIPS/PSNR/SSIM | `cameras.py`, `image_metrics.py`, `pipeline.py` |
-| `analysis/` | Verificação das GTs, estudos de robustez e do ICP, gráficos | `gt_check.py`, `robustness.py`, `plots.py` |
-| `datasets/` | Manifesto das GTs e download do Google Scanned Objects | `manifest.py`, `gso.py` |
-| `cli/` | Uma linha de comando fina por ferramenta (`mesh-*`) | `check_gt.py`, `fetch_gso.py`, `plot_metrics.py`, `robustness_study.py`, `icp_study.py` |
-| `gui/` | Janela, painéis e execução em subprocesso; abas de resultados; visualizador 3D | `main_window.py`, `runner.py`, `results_view.py`, `result_tables.py`, `image_gallery.py`, `viewer3d.py`, `view_geometry.py` |
+O pacote em `src/meshcomparison/` está dividido em:
 
-Cada ferramenta de `cli/` é instalada como comando `mesh-*` (`mesh-check-gt`, `mesh-fetch-gso`, `mesh-plot-metrics`, `mesh-robustness-study`, `mesh-icp-study`) e também roda como `python scripts/<nome>.py`, um atalho de poucas linhas. Ferramentas: `fetch_gso.py` (baixa a seleção do GSO e escreve o manifesto), `check_gt.py` (verificação das GTs), `plot_metrics.py` (regenera as figuras de uma execução; `--uncertainty` acrescenta a dispersão de amostragem), `robustness_study.py` (estudo de robustez) e `icp_study.py` (validação do ICP).
+- **`common/`** — carregamento de malhas, preparo compartilhado em `prepare.py` (normalização, MSE, ICP e exportação), transformações, distâncias, renderização e escolha do dispositivo para LPIPS.
+- **`geometry/`** — métricas geométricas, heatmap e pipeline.
+- **`perceptual/`** — câmeras, imagens, LPIPS/PSNR/SSIM e pipeline multivista.
+- **`gui/`** — interface Qt com módulos separados para janela, painéis, configuração, supervisão (`runner.py`), processo filho (`worker.py`), carregamento das saídas e visualizador PyVistaQt.
+
+Depois de preparar `meshEval` e instalar o pacote em modo editável, abra a interface para executar as avaliações:
+
+```bash
+python -m meshcomparison.gui
+```
+
+O comando inicia uma **janela desktop** e requer PySide6, PyVista, PyVistaQt e um ambiente com interface gráfica. Veja a [instalação](../README.md#user-content-installation) no README principal. O que o CI verifica está descrito em [Development](../README.md#user-content-development).
+
+**Convenção de status:** “implementado no código” não significa “validado em todos os ambientes”. Recursos de GUI, GPU e renderização gráfica precisam de testes próprios antes de se declarar suporte comprovado.
+
+**Para validar no Windows:** siga a seção [Validate on Windows](../README.md#user-content-validate-on-windows) do README inicial para CUDA/PyTorch, `mesh-gui` e comparação dos CSVs dos dois pipelines. Use uma nova pasta de saída para cada experimento: os dois pipelines gravam na pasta escolhida e ambos exportam o mesmo `aligned/rm_aligned.ply`.

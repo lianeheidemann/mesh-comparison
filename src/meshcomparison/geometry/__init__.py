@@ -1,1 +1,1 @@
-"""Geometric evaluation: surface-sample metrics, input-view regions and deviation heatmap."""
+"""Geometric evaluation: alignment, vertex-distance metrics and deviation heatmap."""

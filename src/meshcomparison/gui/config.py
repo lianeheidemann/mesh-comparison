@@ -32,11 +32,6 @@ class RunConfig:
     camera_margin: float = 1.05
     radius_factor: float = 1.45
     device: str = "auto"
-    # view of the input image in the GT frame, used to split the geometric metrics into regions
-    # visible and hidden from it (off: whole surface only)
-    input_view: bool = False
-    input_azimuth: float = 0.0
-    input_elevation: float = 0.0
 
 
 @dataclass
@@ -53,7 +48,7 @@ def validate(cfg):
         if not path:
             errors.append(f"{label}: no file selected.")
         elif os.path.splitext(path)[1].lower() == ".fbx":
-            errors.append(f"{label}: FBX is not supported. Convert it to GLB, OBJ or PLY first.")
+            errors.append(f"{label}: FBX is not supported. Convert it to STL, OBJ or PLY first.")
         elif not os.path.isfile(path):
             errors.append(f"{label}: file not found: {path}")
     if not (cfg.run_geometry or cfg.run_perceptual):

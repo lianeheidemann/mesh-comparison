@@ -25,107 +25,181 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/PyVistaQt-3B4A5A?style=flat-square"><img src="https://img.shields.io/badge/PyVistaQt-61778E?style=flat-square" alt="PyVistaQt"></picture>
 </p>
 
-Mesh Comparison is a Python desktop application that evaluates a reconstructed mesh (RM) against a ground-truth mesh (GT): geometric accuracy and completeness on the surface, accuracy in regions hidden from the input image, and perceptual similarity over multiple rendered views. It evaluates one GT/RM pair per run; it does not reconstruct meshes.
+Mesh Comparison is a **Python desktop application** for comparing a ground-truth mesh (GT) with a reconstructed mesh (RM). Its interface provides 3D visualization, geometric deviation metrics, heatmaps, and perceptual comparison across multiple camera views. It evaluates **one GT/RM pair per run**.
 
 <p align="center">
-  <img src="assets/interface/interface-v2.png" width="100%" alt="Mesh Comparison desktop interface">
+  <img src="assets/interface/evaluate-meshe-preview-v1.webp">
 </p>
-
-<sub>Screenshot from a previous version: the current interface adds the Input view panel and the Geometric summary and Figures tabs.</sub>
 
 ### Table of contents
 
-- [How it works](#user-content-how-it-works)
-- [Metrics](#user-content-metrics)
-- [Datasets](#user-content-datasets)
+- [Evaluation criteria](#user-content-evaluation-criteria)
 - [Example results](#user-content-example-results)
+  - [Geometric metric snapshot](#user-content-geometric-metric-snapshot)
+  - [Perceptual summary — desktop screenshot](#user-content-perceptual-summary--desktop-screenshot)
+- [Technologies](#user-content-technologies)
+- [Workspace layout](#user-content-workspace-layout)
+- [Requirements](#user-content-requirements)
 - [Installation](#user-content-installation)
-- [Usage](#user-content-usage)
-  - [Ways to run](#user-content-ways-to-run)
+- [Run](#user-content-run)
   - [Desktop interface](#user-content-desktop-interface)
-  - [Metric figures](#user-content-metric-figures)
-  - [Validation studies](#user-content-validation-studies)
-  - [Ground-truth meshes](#user-content-ground-truth-meshes)
-- [Outputs](#user-content-outputs)
-- [Limitations](#user-content-limitations)
+- [Validate on Windows](#user-content-validate-on-windows)
+- [Pipelines](#user-content-pipelines)
+  - [Geometric evaluation](#user-content-geometric-evaluation)
+  - [Perceptual evaluation](#user-content-perceptual-evaluation)
+- [Parameters](#user-content-parameters)
+- [Scope and limitations](#user-content-scope-and-limitations)
 - [Development](#user-content-development)
+  - [Agent Harness for Scientific Integrity](#user-content-agent-harness-for-scientific-integrity)
 - [Troubleshooting](#user-content-troubleshooting)
+- [Interface](#user-content-interface)
 - [License and credits](#user-content-license-and-credits)
 
-## How it works
+---
 
-<img width="100%" src="docs/assets/how-the-code-works.svg" alt="Architecture: packages of the evaluation flow (datasets, common, geometry, perceptual) and the desktop app, command-line tools and analysis around it">
+<img width="100%" src="docs/assets/how-the-code-works.svg" alt="Architecture of the geometric and perceptual evaluation pipelines used by the desktop interface">
 
-1. **Preparation** (`common/`, shared by both pipelines): load GT and RM, scale both by the GT bounding-box diagonal, draw 100 000 area-uniform surface samples per mesh (seeds `0`/`1`) and, when the symmetric point-to-surface MSE exceeds `1e-4`, run similarity ICP (rotation, translation, uniform scale) on them from the best of 28 starting orientations.
-2. **Geometric pipeline** (`geometry/`): surface metrics, optionally split into GT regions visible/hidden from the input view, plus orthographic renders and a GT heatmap of the distance to the aligned RM surface.
-3. **Perceptual pipeline** (`perceptual/`): GT and aligned RM rendered from the same orthographic cameras (100 azimuths); LPIPS, PSNR and SSIM per view on the crop around the union of both masks.
+The diagram shows the **evaluation flow**. In the desktop app, `gui/runner.py` starts a `gui/worker.py` child process for each selected pipeline; selecting both runs them sequentially.
 
-The desktop app (`gui/`) runs each selected pipeline in a child process and shows its outputs. The command-line tools (`cli/`, also `scripts/`) prepare and check the GT meshes (`datasets/`, `analysis/`), regenerate figures and run the validation studies. Module details: [documentation index](docs/README.md); metric definitions and their rationale: [ADRs](docs/adr/).
+## Evaluation criteria
 
-## Metrics
+| Criterion | Methods | Assesses |
+| --- | --- | --- |
+| **Geometric fidelity** | Chamfer, Hausdorff, RMSE (lower is better) | How closely the RM surface approximates the GT |
+| **Alignment** | Conditional ICP | Pose correction before measuring; a preparation step, **not** a quality score |
+| **Localized deviations** | Distance heatmap | **Where** the surfaces diverge |
+| **Perceptual similarity** | PSNR, SSIM (higher is better), LPIPS (lower is better) | Visual similarity under matched camera views |
 
-d(g, R) is the distance from a GT surface sample to the closest point on the RM triangles (point-to-surface, [ADR 0004](docs/adr/0004-point-to-surface.md)); d(r, G) is the reverse. Distances are fractions of the GT diagonal (columns `_normalized`) or GT units (`_gt_units`).
-
-| Metric | Definition | Best |
-| --- | --- | :---: |
-| Chamfer | ½ [mean d(G→R) + mean d(R→G)] | ↓ |
-| HD95 | Larger of the two directional 95th percentiles | ↓ |
-| Precision @τ | Share of RM samples within τ of the GT | ↑ |
-| Recall @τ | Share of GT samples within τ of the RM | ↑ |
-| F‑score @τ | Harmonic mean of precision and recall; τ = 1, 2, 5 % | ↑ |
-| AUC‑F | Area under F(τ) for τ = 0.5–10 %, in [0, 1] | ↑ |
-| NC | Normal consistency: mean \|cos\| between each sample's normal and the closest triangle's normal, both directions | ↑ |
-| ICP scale | Uniform scale applied by the alignment (diagnostic; 1 = none) | — |
-| PSNR | 10·log10(1/MSE) over the 3N channel values of the N union-mask pixels | ↑ |
-| SSIM | scikit-image SSIM on the crop, background zeroed | ↑ |
-| LPIPS | AlexNet LPIPS on the same crop | ↓ |
-
-↓ lower is better · ↑ higher is better · τ is a fraction of the GT bounding-box diagonal.
-
-**Visible / hidden regions:** with the input-image camera (azimuth/elevation in the GT frame, z up), GT samples are classified with an orthographic z-buffer; each RM sample takes the region of its nearest GT sample.
-
-## Datasets
-
-GT meshes come in two sets, reported separately ([GT guide](docs/gt/README.md)):
-
-| Set | Content and role |
-| --- | --- |
-| Quantitative | 30–50 [Google Scanned Objects](https://arxiv.org/abs/2204.11918v1) (GSO): real scans of household items and toys, textured, usually outside the models' training data. **Main numbers**, comparable with the literature |
-| Curated | 10–20 hand-picked objects: own scans or models, or published after the models' training cutoff. **Figures and generalization**, reported apart |
-
-The current GSO selection, [`data/gso/selection.csv`](data/gso/selection.csv), holds 20 objects (animals, dinosaurs, figures, vehicles, household items) and 4 alternates; one object failed the GT check before any model was run and was replaced by the first alternate. It was chosen by hand before any model was run, alternating smooth bodies with thin parts; the paper must state this criterion. `scripts/fetch_gso.py` downloads it. Avoid Objaverse and other training sets of the evaluated models as GT.
+Mesh Comparison **does not generate meshes from images**; it evaluates a supplied GT/RM pair. Results are comparable only with the same GT, preparation, cameras and parameters.
 
 ## Example results
 
-Sample pair `data/samples/gt.stl` × `mod.stl` (ICP not triggered; the input view −135°/25.264° is illustrative, the pair has no input image). Details and data: [example report](docs/results/README.md).
+The images below are sample outputs from the geometric and perceptual pipelines. This recorded run used 100 camera views; the pre-alignment normalized MSE was below the configured threshold, so ICP alignment was skipped.
 
-| Metric | Whole | Visible | Hidden |
-| --- | ---: | ---: | ---: |
-| GT share | 100 % | 39 % | 61 % |
-| Chamfer | 0.0100 | 0.0187 | 0.0042 |
-| HD95 | 0.0800 | 0.1195 | 0.0261 |
-| F@1% | 0.908 | 0.826 | 0.963 |
-| AUC‑F | 0.981 | 0.963 | 0.992 |
-| NC | 0.960 | 0.928 | 0.980 |
+**Execution status:** Both pipelines completed without errors with the repository's example meshes. This confirms the example workflow, but does not constitute systematic validation across varied mesh conditions.
 
-Chamfer and HD95 in GT units; NC = normal consistency.
+### Geometric metric snapshot
+
+**Geometric metrics** (reported in the original GT mesh units):
+
+| Metric | Result | Direction |
+| --- | ---: | --- |
+| Mean Chamfer distance | 0.00706686 | Lower is better |
+| Symmetric Hausdorff distance | 0.308021 | Lower is better |
+| Symmetric RMSE | 0.0322591 | Lower is better |
+
+These values describe this example run.
+
+### Perceptual summary — desktop screenshot
 
 <p align="center">
-  <img src="docs/results/figures/geometric_metrics.png" width="100%" alt="Geometric metrics per region for the sample pair">
-  <img src="docs/results/figures/sampling_uncertainty.png" width="100%" alt="Metric spread against the number of surface samples">
+  <img src="assets/interface/perceptual-summary-example.png" width="100%" alt="Screenshot of the Mesh Comparison desktop Results tab, showing LPIPS, PSNR (dB), and SSIM perceptual summary statistics across evaluated camera views">
 </p>
+
+*Screenshot of the perceptual summary for the example GT/RM mesh pair.* Lower LPIPS is better; higher PSNR and SSIM are better under comparable settings. The screenshot's rounded values differ slightly from the versioned [example results](docs/results/README.md), so treat them as separately recorded results until the respective run settings and metadata are matched.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Ground-truth mesh (GT)</strong><br>
+      <img src="examples/output/renders/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
+    </td>
+    <td width="50%" align="center">
+      <strong>Aligned reconstructed mesh (RM)</strong><br>
+      <img src="examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <strong>Geometric distance heatmap</strong><br>
+      <img src="examples/output/heatmaps/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <strong>Perceptual comparison — view 1</strong><br>
+      <img src="examples/output/renders/pairs/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
+    </td>
+  </tr>
+</table>
+
+The [full example report](docs/results/README.md) (currently in Portuguese) contains all metrics, metadata, and additional views.
+
+## Technologies
+
+| Technology | Reference version (Windows CUDA snapshot) | Purpose |
+| --- | --- | --- |
+| Python | 3.12 | Application runtime |
+| PySide6 | 6.12.0 | Desktop interface |
+| PyVista / PyVistaQt | 0.49.1 / 0.13.1 | Interactive 3D viewer |
+| Trimesh / Open3D | 5.1.1 / 0.20.0 | Mesh loading and ICP alignment |
+| NumPy / SciPy | 2.5.4 / 1.18.1 | Geometric and numerical calculations |
+| pyrender | 0.1.45 | Rendering for visual comparison |
+| PyTorch / torchvision | 2.11.0+cu128 / 0.26.0+cu128 | LPIPS computation, with CUDA support |
+| LPIPS / scikit-image | 0.1.4 / 0.26.0 | Perceptual image metrics |
+| Matplotlib / imageio | 3.11.2 / 2.38.1 | Heatmaps and image output |
+| pandas | 3.0.6 | Metrics and CSV reports |
+
+Versions are taken from the [Windows CUDA environment snapshot](environments/requirements-windows-cu128.txt), **not** from automatic runtime detection. The [Conda environment](environments/environment.yml) lists the general dependencies.
+
+## Workspace layout
+
+```text
+mesh-comparison/
+├── src/meshcomparison/
+│   ├── common/                # Shared I/O, alignment and rendering utilities
+│   ├── geometry/              # Geometric evaluation and heatmaps
+│   ├── perceptual/            # Multi-view perceptual evaluation
+│   └── gui/                   # Desktop interface and pipeline execution
+├── data/samples/              # Sample GT and RM meshes
+├── examples/output/           # Versioned example results
+│   ├── aligned/
+│   ├── heatmaps/
+│   ├── metrics/
+│   └── renders/
+├── environments/              # Conda and Windows CUDA dependency files
+├── assets/                    # Interface screenshots and previews
+├── docs/
+│   ├── harness/               # Agent Harness, scientific contracts and roadmap
+│   ├── implementation/        # Existing tests, validation plan and evolution
+│   ├── results/               # Recorded example run
+│   ├── archived/              # Historical READMEs (not current instructions)
+│   └── assets/
+├── tests/                     # Automated tests
+├── AGENTS.md                  # Repository-wide coding agent instructions
+├── pyproject.toml
+├── LICENSE
+└── README.md
+```
+
+Use `data/samples/gt.stl` (GT) and `data/samples/mod.stl` (RM) to try the application. The interface saves new results to the selected output folder (default: `output/`); versioned example results are in `examples/output/`. Choose a new output folder for each experiment to avoid overwriting files.
+
+## Requirements
+
+Use Python 3.12 with the project dependencies and a graphical desktop environment. The interface uses PySide6/PyVistaQt; mesh evaluation requires an OpenGL-capable rendering setup.
 
 ## Installation
 
-Python 3.12, an OpenGL-capable renderer and, for the GUI, a desktop session. With Conda (Anaconda Prompt, repository folder):
+Open **Anaconda Prompt** in the repository folder. Create the environment only if it does not already exist:
 
 ```bat
 conda env create -f environments/environment.yml
+```
+
+Then activate it and install the project:
+
+```bat
 conda activate meshEval
 python -m pip install -e . --no-deps
 ```
 
-Pinned Windows CUDA 12.8 setup (LPIPS on GPU):
+If Conda reports `prefix already exists`, the environment is already there. Skip `conda env create` and run the activation and install commands above. The `environment.yml` file includes the desktop interface dependencies. The `--no-deps` option registers the project without installing its dependencies, so an older environment may still need the GUI packages:
+
+```bat
+python -m pip install PySide6 pyvista pyvistaqt
+```
+
+**For a pinned Windows CUDA 12.8 setup**, create a virtual environment with Python 3.12 and install the pip snapshot, which points to the `cu128` PyTorch wheels:
 
 ```bat
 python -m venv .venv
@@ -134,102 +208,101 @@ python -m pip install -r environments/requirements-windows-cu128.txt
 python -m pip install -e . --no-deps
 ```
 
-Reference versions are listed in [requirements-windows-cu128.txt](environments/requirements-windows-cu128.txt).
+The interface's **Compute device (LPIPS)** defaults to **Auto — prefer CUDA**, with CPU fallback. A CUDA-enabled PyTorch installation and compatible NVIDIA driver are required for LPIPS GPU acceleration; see the [official PyTorch installation selector](https://pytorch.org/get-started/locally/). The geometric pipeline is not accelerated by this LPIPS setting.
 
-The installation also provides the command-line tools as `mesh-check-gt`, `mesh-fetch-gso`, `mesh-plot-metrics`, `mesh-robustness-study` and `mesh-icp-study`; each is equivalent to the `python scripts/<name>.py` commands below.
-
-## Usage
-
-### Ways to run
-
-First activate the environment from [Installation](#user-content-installation): `conda activate meshEval`, or `.venv\Scripts\Activate.ps1` for the venv (without activating, call `.venv\Scripts\mesh-gui.exe` or `.venv\Scripts\python.exe` directly). To use a checkout's own code, set `PYTHONPATH=src` (the editable install points at the checkout where `pip install -e .` ran).
-
-| Way | Command | When to use |
-| --- | --- | --- |
-| 1. Desktop interface | `mesh-gui` | One GT/RM pair with the 3D view, summaries and figures ([details](#user-content-desktop-interface)) |
-| 2. Pipelines without a window | `python -c "from meshcomparison.geometry.pipeline import run_pipeline as r; r('data/samples/gt.stl', 'data/samples/mod.stl', 'output/run', azimuth_deg=-135, elevation_deg=25.264, input_azimuth_deg=-135, input_elevation_deg=25.264)"` | Scripts and servers. Use `meshcomparison.perceptual.pipeline` for LPIPS/PSNR/SSIM (its `run_pipeline` takes `num_views`, `device`; no input view) |
-| 3. Figures and studies | `python scripts/plot_metrics.py --run output/run`, `scripts/robustness_study.py`, `scripts/icp_study.py` | Regenerate plots from a finished run; validation studies ([figures](#user-content-metric-figures), [studies](#user-content-validation-studies)) |
-
-Ways 1 and 2 write the files listed under [Outputs](#user-content-outputs). Check the compute device with `python -m meshcomparison.common.device`.
+## Run
 
 ### Desktop interface
+
+With the `meshEval` environment active, start the interface with:
 
 ```bat
 mesh-gui
 ```
 
-Fixed parameters (`RunConfig`, `src/meshcomparison/gui/config.py`): ICP threshold `1e-4`, render `1600 × 1200`, elevation `25.264°`, geometric camera azimuth `-135°`, `100` perceptual views (images saved for views 1, 33, 66), camera margin `1.05`, radius factor `1.45`, 100 000 samples per mesh, τ = 1/2/5 %.
+The window opens maximized, with the Windows title bar and taskbar visible. If that command is not found, use `python -m meshcomparison.gui`. If Python reports `No module named 'PySide6'`, install the GUI packages as described in [Installation](#user-content-installation). The GUI needs a desktop session. See [Validate on Windows](#user-content-validate-on-windows) for choosing meshes and running an evaluation.
 
-### Metric figures
+## Validate on Windows
 
-```bash
-python scripts/plot_metrics.py --run output [--uncertainty] [--perceptual-metrics lpips,psnr,ssim]
+With the project installed, check which device PyTorch can use:
+
+```bat
+conda activate meshEval
+python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
+mesh-gui
 ```
 
-Each run already writes `figures/geometric_metrics.png`, `figures/fscore_curve.png` and `figures/perceptual_views.png` (per-view metrics with the mean and its 95 % bootstrap interval; LPIPS left out when it was not computed). The script regenerates them from the CSVs and, with `--uncertainty`, adds the metric spread over seeds and sample counts.
+In the interface, select `data/samples/gt.stl` for **Ground truth (GT)** and `data/samples/mod.stl` for **Reconstruction (RM)**. Choose a **new output folder**, keep both **Geometric** and **Perceptual** enabled, leave **Compute device (LPIPS)** on **Auto — prefer CUDA**, and click **Run evaluation**. The viewer shows the aligned meshes and heatmap; the **Results** tab shows perceptual statistics and images.
 
-### Validation studies
+Compare the generated CSVs in the output folder with the [recorded example metrics](examples/output/metrics/) under comparable settings. Small numerical differences, especially between CPU and GPU runs, are possible.
 
-```bash
-python scripts/robustness_study.py --gt data/samples/gt.stl --out output/robustness [--views 8] [--lpips]
-python scripts/icp_study.py --gt data/samples/gt.stl --out output/icp
-```
+## Pipelines
 
-The robustness study checks invariance to re-triangulation and sensitivity to noise, local bumps and missing surface, against a vertex-to-vertex baseline ([results](docs/results/robustness/README.md)). The ICP study applies known rotations (0–180°), scale and translation and measures how well the alignment undoes them ([results](docs/results/icp/README.md)).
+### Geometric evaluation
 
-### Ground-truth meshes
+The geometric pipeline (`src/meshcomparison/geometry/`) uses the shared preparation function in `src/meshcomparison/common/prepare.py` to normalize both meshes using the ground-truth bounding-box diagonal and conditionally run similarity ICP (rotation, translation, and uniform scale) when pre-alignment normalized MSE exceeds the threshold. It measures symmetric nearest-vertex distances, writes one shared-view render per mesh and a ground-truth vertex-distance heatmap.
 
-```bash
-python scripts/fetch_gso.py --out data/gso/meshes   # the 20 selected Google Scanned Objects, already in the repository (Git LFS: run `git lfs pull` after cloning)
-python scripts/check_gt.py gt/ --manifest gt/manifest.csv --cutoff YYYY-MM-DD
-```
+Main outputs (relative to the output folder; the committed sample run is in `examples/output/`):
 
-`fetch_gso.py` downloads the selection in [`data/gso/selection.csv`](data/gso/selection.csv) from Gazebo Fuel.
+- `output/metrics/metrics_geometry.csv`: pre/post-alignment MSE, mean Chamfer distance, symmetric Hausdorff distance, symmetric RMSE, alignment status, and transform metadata. Distance metrics are reported both normalized and in the original ground-truth units.
+- `output/aligned/rm_aligned.ply`: aligned reconstructed mesh, exported in the input ground-truth scale.
+- `output/renders/gt_ortho.png` and `output/renders/rm_aligned_ortho.png`: orthographic renders.
+- `output/heatmaps/gt_heatmap_ortho.png`: rendered distance heatmap; `gt_heatmap_colored.ply` is the colored mesh used to create it.
 
-Flags meshes that are not a clean single object (base or scenery, holes, hidden inner faces, broken geometry) and, with a manifest, missing source/license and objects published before the models' training cutoff. How to choose GTs without training-data contamination or selection bias: [GT guide](docs/gt/README.md).
+### Perceptual evaluation
 
-## Outputs
+The perceptual pipeline (`src/meshcomparison/perceptual/`) uses the same shared mesh preparation and conditional ICP alignment, then renders the meshes across a rotating set of camera azimuths. It computes masked LPIPS, PSNR, and SSIM per view and summarizes their distributions; the number of views and saved views are listed under [Parameters](#user-content-parameters).
 
-Paths are relative to the output folder.
+Main outputs:
 
-| Path | Content |
-| --- | --- |
-| `metrics/metrics_geometry.csv` | One row per region: the geometric metrics, then the run settings (files, scene meshes, MSE before/after alignment, ICP scale, seeds, input view, camera, heatmap scale, final transform) |
-| `metrics/fscore_curve.csv` | F(τ), precision and recall per region, τ = 0.5–10 % |
-| `metrics/per_view_metrics.csv` | LPIPS, PSNR, SSIM, camera and crop per view |
-| `metrics/metrics_perceptual.csv` | Min, P25, median, P75, max and mean of the finite per-view values |
-| `metrics/run_metadata.csv` | Perceptual run settings and final transform |
-| `aligned/rm_aligned.ply` | Aligned RM in GT units |
-| `renders/` | `gt_ortho.png`, `rm_aligned_ortho.png`; saved perceptual views in `gt/`, `rm/`, `pairs/` |
-| `heatmaps/` | `gt_heatmap_ortho.png` (image) and `gt_heatmap_colored.ply` (coloured GT) |
-| `figures/` | `geometric_metrics.png`, `fscore_curve.png`, `perceptual_views.png` |
+- `output/metrics/per_view_metrics.csv`: one row per view with LPIPS, PSNR, SSIM, camera angle, and framing values.
+- `output/metrics/metrics_perceptual.csv`: min, max, 25th/75th percentiles, median, and mean for each perceptual metric.
+- `output/metrics/run_metadata.csv`: input paths, alignment details, view settings, and the final transform.
+- `output/aligned/rm_aligned.ply`: the same aligned mesh written by the geometric pipeline.
+- `output/renders/gt/`, `output/renders/rm/`, and `output/renders/pairs/`: saved images for the selected views.
 
-## Limitations
+## Parameters
 
-- STL has no physical units; distances are in the GT's units.
-- Metrics are Monte Carlo estimates over surface samples. With point-to-surface distances they do not drift with the sample count; at 10⁵ samples the seed spread is about 1 % for Chamfer and HD95 and ≤ 0.1 % for the scores (sample pair).
-- The input view uses an orthographic camera and a z-up convention that must match the dataset.
-- Alignment starts from 28 orientations (axis permutations and principal axes) and keeps the best fit ([ADR 0005](docs/adr/0005-icp-global-start.md)); on the sample GT it recovers any rotation, scale and translation ([ICP study](docs/results/icp/README.md)). For symmetric objects or reconstructions far from the GT, the best-fitting orientation may not be the intended one: check `icp_scale` and the heatmap.
-- Validation so far uses synthetic cases and one sample pair, whose GT is itself not a clean benchmark GT (`check_gt.py` reports separate parts, holes and enclosed faces); benchmark meshes (TripoSR, Stable Fast 3D, InstantMesh, TRELLIS) and GPU LPIPS are still to be validated ([validation plan](docs/implementation/README.md)).
-- The GUI was checked only on Linux: the results tabs with Qt's offscreen platform, the 3D view under a virtual display (Xvfb, software OpenGL). The Input view panel and Windows have not been checked in a running window.
+The interface shows analysis parameters as **fixed values** configured in `RunConfig` (`src/meshcomparison/gui/config.py`): ICP MSE threshold `1e-4` (alignment runs only above it), render size `1600 × 1200`, elevation `25.264°`, geometric camera azimuth `-135°`, `100` perceptual views (images saved for views `1 33 66`), camera margin `1.05` and camera radius factor `1.45`. Images are saved only for the view numbers that exist.
+
+## Scope and limitations
+
+- STL files do not store physical units. Geometric distances use the unit system of the GT mesh.
+- CI checks code and output structure only, not metric values, CUDA or the GUI window; see [Development](#user-content-development).
+- Basic unit tests already cover identical vertex clouds, a simple point offset and bounding-box scale/translation, plus perceptual helper and GUI-configuration behavior. **Systematic end-to-end validation on controlled meshes** (deformations, incomplete surfaces, different sampling densities and rendering regression) is still pending; see the [validation plan](docs/implementation/README.md).
 
 ## Development
 
-```bash
+The [documentation index](docs/README.md) describes the package structure; the [implementation guide](docs/implementation/README.md) covers existing tests and the validation plan; and [Harness documentation](docs/harness/README.md) describes the documented (not yet fully implemented) agent-development workflow.
+
+### Agent Harness for Scientific Integrity
+
+This project adopts an **Agent Harness** to guide AI-assisted development while safeguarding scientific integrity, methodological consistency, and reproducibility.
+
+Codex, Claude Code and other coding agents follow repository-level instructions defined in [AGENTS.md](AGENTS.md), with the [Scientific Contracts (CC-01–CC-13)](docs/harness/CONTRATOS-CIENTIFICOS.md) serving as the mandatory methodological reference.
+
+The harness establishes safeguards against unintended changes to geometric and perceptual metrics, alignment procedures, rendering parameters, and evaluation outputs. Methodological changes require explicit review and scientific validation. These safeguards support scientific validity but do not independently establish it; numerical equivalence and regression testing remain necessary.
+
+`environments/environment.yml` also installs `pytest` and `ruff`. From the activated environment (with `pip install -e . --no-deps` done):
+
+```bat
 ruff check .
 pytest
 ```
 
-CI (`.github/workflows/ci.yml`) runs Ruff, pytest (pipelines in subprocesses at 320 × 240 px, 2 perceptual views on CPU) and an import check; it checks structure, not metric values, CUDA or the GUI window. Coding agents follow [AGENTS.md](AGENTS.md); see the [documentation index](docs/README.md) for architecture, tests and results.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, the tests and an import check of both pipelines and the worker. Its subprocess tests run the pipelines with offscreen rendering at a reduced configuration (320 × 240 px, 2 perceptual views on CPU) to check output structure only; CI does not validate metric values, the default 100-view configuration, CUDA execution or the GUI window.
 
 ## Troubleshooting
 
-- **No offscreen OpenGL context:** on headless Linux install `libegl1 libgl1 libglu1-mesa libosmesa6` and set `PYOPENGL_PLATFORM=egl`.
-- **`No module named 'PySide6'`:** `python -m pip install PySide6 pyvista pyvistaqt`.
-- **CUDA not available:** LPIPS runs on CPU, more slowly.
-- **`.fbx` files:** not supported; convert to GLB (keeps textures), OBJ or PLY, e.g. in Blender.
-- **GLB/GLTF scenes:** cameras, lights, lines and animation are ignored, but every triangle mesh of the scene (ground, props) is loaded; the log and the Geometric summary tab list them by name. Remove extra nodes before evaluating ([GT guide](docs/gt/README.md)).
+- **`pyrender` fails to create an offscreen context**: a working offscreen OpenGL setup is required. On headless Linux, install `libegl1 libgl1 libglu1-mesa libosmesa6` and set `PYOPENGL_PLATFORM=egl` (as the CI does).
+- **CUDA not available**: expected on CPU-only installs; LPIPS then runs on CPU, just slower.
+- **`.fbx` files are not supported**: convert them to STL, OBJ or PLY first.
+
+## Interface
+
+<img src="assets/interface/interface-v2.png">
 
 ## License and credits
 
-Fork of [ThiagoFigueiroRibeiro/MeshComparison](https://github.com/ThiagoFigueiroRibeiro/MeshComparison). The modifications in this fork are proprietary; see [LICENSE](LICENSE). Code derived from the original project remains the property of its author.
+This repository is a fork of [ThiagoFigueiroRibeiro/MeshComparison](https://github.com/ThiagoFigueiroRibeiro/MeshComparison). The modifications in this fork are proprietary; see [LICENSE](LICENSE). Code derived from the original project remains the property of its author.
+

@@ -1,7 +1,8 @@
+import numpy as np
 import pandas as pd
 import trimesh
 
-from meshcomparison.gui.outputs import geometry_notes, load_run_meshes
+from meshcomparison.gui.outputs import heatmap_range, load_run_meshes
 
 
 def _write_run(out):
@@ -13,12 +14,12 @@ def _write_run(out):
     shifted.apply_translation([0.05, 0.0, 0.0])
     shifted.export(out / "aligned" / "rm_aligned.ply")
     sphere.export(out / "heatmaps" / "gt_heatmap_colored.ply")
-    pd.DataFrame([{"gt_bbox_diagonal_original_units": 3.5, "heatmap_vmax_gt_units": 0.04}]).to_csv(
+    pd.DataFrame([{"gt_bbox_diagonal_original_units": 3.5}]).to_csv(
         out / "metrics" / "metrics_geometry.csv", index=False)
     return sphere, shifted
 
 
-def test_run_meshes_read_scale_and_legend_range(tmp_path):
+def test_run_meshes_read_scale_and_recompute_legend_range(tmp_path):
     gt = tmp_path / "gt.ply"
     sphere, shifted = _write_run(tmp_path / "out")
     sphere.export(gt)
@@ -27,7 +28,7 @@ def test_run_meshes_read_scale_and_legend_range(tmp_path):
 
     assert meshes.rm_aligned is not None and meshes.heatmap is not None
     assert meshes.heatmap_scale == 3.5
-    assert meshes.heatmap_vmax == 0.04  # written by the geometric pipeline
+    assert 0 < meshes.heatmap_vmax <= 0.05 + 1e-6  # nearest-vertex distances of a 0.05 shift are at most 0.05
 
 
 def test_run_meshes_without_geometric_pipeline_has_no_heatmap(tmp_path):
@@ -39,27 +40,8 @@ def test_run_meshes_without_geometric_pipeline_has_no_heatmap(tmp_path):
     assert meshes.heatmap is None and meshes.heatmap_vmax is None
 
 
-def _geometry_row(**changes):
-    row = {"n_samples": 100000, "alignment_triggered": False, "icp_scale": 1.0, "mse_threshold_normalized": 1e-4,
-           "pre_alignment_mse_normalized": 6.66e-5, "post_alignment_mse_normalized": 6.66e-5,
-           "input_azimuth_deg": float("nan"), "input_elevation_deg": float("nan"),
-           "gt_scene_meshes": float("nan"), "rm_scene_meshes": float("nan")}
-    return pd.DataFrame([{**row, **changes}])
-
-
-def test_geometry_notes_without_alignment_or_input_view():
-    notes, warnings = geometry_notes(_geometry_row())
-    assert notes[0].startswith("100,000 area-uniform surface samples")
-    assert notes[1] == "ICP not applied: pre-alignment MSE 6.66e-05 ≤ threshold 0.0001."
-    assert notes[2].startswith("No input view set")
-    assert warnings == []
-
-
-def test_geometry_notes_with_alignment_input_view_and_scene():
-    notes, warnings = geometry_notes(_geometry_row(
-        alignment_triggered=True, icp_scale=0.98765, pre_alignment_mse_normalized=0.02,
-        post_alignment_mse_normalized=5e-5, input_azimuth_deg=-135.0, input_elevation_deg=25.264,
-        rm_scene_meshes="object 12 tri 86%, ground 2 tri 14%"))
-    assert notes[1] == "Similarity ICP applied (scale 0.9877); symmetric MSE 0.02 → 5e-05 (normalized)."
-    assert notes[2].startswith("Input view: azimuth -135°, elevation 25.264°.")
-    assert warnings == ["RM file is a scene; all its meshes entered the metrics: object 12 tri 86%, ground 2 tri 14%"]
+def test_heatmap_range_is_the_95th_percentile_of_gt_to_rm_distances():
+    gt = trimesh.creation.icosphere(subdivisions=2)
+    rm = gt.copy()
+    rm.vertices = rm.vertices * 1.1  # radial offset of 0.1 for every vertex
+    assert np.isclose(heatmap_range(gt, rm), 0.1, atol=2e-2)

@@ -30,5 +30,6 @@ desktop.ini
 # Claude Code (local)
 .claude/settings.local.json
 
-# Local pipeline runs (committed examples live in examples/output/)
+# Local pipeline runs (committed examples live in code/examples/output/)
 /output/
+/code/output/

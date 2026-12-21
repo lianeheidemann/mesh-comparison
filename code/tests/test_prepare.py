@@ -5,7 +5,7 @@ import trimesh
 
 from meshcomparison.common.prepare import export_aligned, prepare_meshes, transform_columns
 
-SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
+SAMPLES = Path(__file__).resolve().parents[1] / "data" / "sample" / "1-monkey"
 
 
 def test_prepare_skips_icp_when_the_threshold_is_not_exceeded(capsys):

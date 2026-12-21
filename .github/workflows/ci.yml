@@ -13,6 +13,7 @@ jobs:
     defaults:
       run:
         shell: bash -el {0}
+        working-directory: code
     steps:
       - uses: actions/checkout@v4
       - name: System libraries for Open3D / pyrender
@@ -20,7 +21,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libglu1-mesa libosmesa6
       - uses: conda-incubator/setup-miniconda@v3
         with:
-          environment-file: environments/environment.yml
+          environment-file: code/environments/environment.yml
           activate-environment: meshEval
       - name: Install package
         run: pip install -e . --no-deps

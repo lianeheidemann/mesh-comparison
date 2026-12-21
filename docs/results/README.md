@@ -1,11 +1,10 @@
 # Resultados de exemplo — registro histórico
 
-## Resumo da execução
+Execução dos dois pipelines com `code/data/sample/1-monkey/gt.stl` (GT) e `code/data/sample/1-monkey/mod.stl` (RM), em CPU.
 
-- O pipeline geométrico e o pipeline perceptual foram executados com os arquivos de exemplo.
-- O MSE simétrico antes do alinhamento foi **0,0000730103** em coordenadas normalizadas, abaixo do limiar configurado de **0,0001**. O alinhamento foi, portanto, ignorado.
-- A diagonal da caixa delimitadora da GT foi **3,77537 unidades STL**. Como os arquivos STL não registram unidade física, os valores em unidades originais devem ser interpretados na unidade usada ao criar as malhas.
-- O pipeline perceptual avaliou **100 vistas** e salvou imagens de comparação das vistas **1, 33 e 66**.
+- **Alinhamento:** ignorado. O MSE normalizado antes do alinhamento (**0,0000730103**) ficou abaixo do limiar (**0,0001**).
+- **Diagonal da caixa delimitadora da GT:** **3,77537 unidades STL**. O formato STL não registra a unidade física.
+- **Vistas:** **100** avaliadas, com imagens salvas das vistas **1, 33 e 66**.
 
 ## Métricas geométricas
 
@@ -27,94 +26,94 @@ Resumo das 100 vistas calculadas:
 | PSNR (dB) | 8,94537 | 11,1308 | 10,9587 | 12,6710 |
 | SSIM | 0,918553 | 0,930943 | 0,932160 | 0,944466 |
 
-Os valores perceptuais descrevem as renderizações geradas pelo pipeline e dependem da câmera, do enquadramento e das configurações registradas nos arquivos de métricas. Devem ser comparados usando as mesmas configurações.
+Esses valores dependem da câmera, do enquadramento e das configurações. Compare apenas execuções com os mesmos parâmetros.
 
 ## Visualizações geradas
-
-As imagens estão organizadas em duas colunas para facilitar a comparação e reduzir o espaço vertical ocupado no relatório.
 
 <table>
   <tr>
     <td width="50%" align="center">
       <strong>Render ortográfico da referência (GT)</strong><br>
-      <img src="../../examples/output/renders/gt_ortho.png" width="100%" alt="Render ortográfico da GT">
+      <img src="../../code/examples/output/renders/gt_ortho.png" width="100%" alt="Render ortográfico da GT">
     </td>
     <td width="50%" align="center">
       <strong>Render ortográfico da malha avaliada (RM)</strong><br>
-      <img src="../../examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Render ortográfico da RM">
+      <img src="../../code/examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Render ortográfico da RM">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Heatmap geométrico</strong><br>
-      <img src="../../examples/output/heatmaps/gt_heatmap_ortho.png" width="50%" alt="Heatmap geométrico">
+      <img src="../../code/examples/output/heatmaps/gt_heatmap_ortho.png" width="50%" alt="Heatmap geométrico">
     </td>
   </tr>
 </table>
 
 ### Renders multivista da GT e da RM
 
-As renderizações da mesma vista aparecem lado a lado para comparar a GT e a RM.
-
 <table>
   <tr>
     <td width="50%" align="center">
       <strong>Vista 1 — GT</strong><br>
-      <img src="../../examples/output/renders/gt/gt_view001.png" width="100%" alt="Render da GT na vista 1">
+      <img src="../../code/examples/output/renders/gt/gt_view001.png" width="100%" alt="Render da GT na vista 1">
     </td>
     <td width="50%" align="center">
       <strong>Vista 1 — RM</strong><br>
-      <img src="../../examples/output/renders/rm/rm_view001.png" width="100%" alt="Render da RM na vista 1">
+      <img src="../../code/examples/output/renders/rm/rm_view001.png" width="100%" alt="Render da RM na vista 1">
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>Vista 33 — GT</strong><br>
-      <img src="../../examples/output/renders/gt/gt_view033.png" width="100%" alt="Render da GT na vista 33">
+      <img src="../../code/examples/output/renders/gt/gt_view033.png" width="100%" alt="Render da GT na vista 33">
     </td>
     <td width="50%" align="center">
       <strong>Vista 33 — RM</strong><br>
-      <img src="../../examples/output/renders/rm/rm_view033.png" width="100%" alt="Render da RM na vista 33">
+      <img src="../../code/examples/output/renders/rm/rm_view033.png" width="100%" alt="Render da RM na vista 33">
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>Vista 66 — GT</strong><br>
-      <img src="../../examples/output/renders/gt/gt_view066.png" width="100%" alt="Render da GT na vista 66">
+      <img src="../../code/examples/output/renders/gt/gt_view066.png" width="100%" alt="Render da GT na vista 66">
     </td>
     <td width="50%" align="center">
       <strong>Vista 66 — RM</strong><br>
-      <img src="../../examples/output/renders/rm/rm_view066.png" width="100%" alt="Render da RM na vista 66">
+      <img src="../../code/examples/output/renders/rm/rm_view066.png" width="100%" alt="Render da RM na vista 66">
     </td>
   </tr>
 </table>
 
 ### Comparações perceptuais
 
-Cada imagem já mostra GT e RM lado a lado.
+Cada imagem mostra GT e RM lado a lado.
 
 <p align="center">
   <strong>Vista 1</strong><br>
-  <img src="../../examples/output/renders/pairs/pair_view001.png" width="100%" alt="Comparação perceptual da vista 1">
+  <img src="../../code/examples/output/renders/pairs/pair_view001.png" width="100%" alt="Comparação perceptual da vista 1">
 </p>
 
 <p align="center">
   <strong>Vista 33</strong><br>
-  <img src="../../examples/output/renders/pairs/pair_view033.png" width="100%" alt="Comparação perceptual da vista 33">
+  <img src="../../code/examples/output/renders/pairs/pair_view033.png" width="100%" alt="Comparação perceptual da vista 33">
 </p>
 
 <p align="center">
   <strong>Vista 66</strong><br>
-  <img src="../../examples/output/renders/pairs/pair_view066.png" width="100%" alt="Comparação perceptual da vista 66">
+  <img src="../../code/examples/output/renders/pairs/pair_view066.png" width="100%" alt="Comparação perceptual da vista 66">
 </p>
 
 ## Arquivos de saída
 
-- [`metrics_geometry.csv`](../../examples/output/metrics/metrics_geometry.csv): métricas geométricas agregadas.
-- [`metrics_perceptual.csv`](../../examples/output/metrics/metrics_perceptual.csv): resumo estatístico das métricas por vista.
-- [`per_view_metrics.csv`](../../examples/output/metrics/per_view_metrics.csv): valores de LPIPS, PSNR e SSIM para cada uma das 100 vistas.
-- [`run_metadata.csv`](../../examples/output/metrics/run_metadata.csv): parâmetros e caminhos usados na execução perceptual.
-- [`aligned/rm_aligned.ply`](../../examples/output/aligned/rm_aligned.ply): malha avaliada exportada pelo pipeline geométrico.
-- [`heatmaps/gt_heatmap_colored.ply`](../../examples/output/heatmaps/gt_heatmap_colored.ply): malha com cores do heatmap.
+- [`metrics_geometry.csv`](../../code/examples/output/metrics/metrics_geometry.csv): métricas geométricas agregadas.
+- [`metrics_perceptual.csv`](../../code/examples/output/metrics/metrics_perceptual.csv): resumo estatístico das métricas por vista.
+- [`per_view_metrics.csv`](../../code/examples/output/metrics/per_view_metrics.csv): valores de LPIPS, PSNR e SSIM para cada uma das 100 vistas.
+- [`run_metadata.csv`](../../code/examples/output/metrics/run_metadata.csv): parâmetros e caminhos usados na execução perceptual.
+- [`aligned/rm_aligned.ply`](../../code/examples/output/aligned/rm_aligned.ply): malha avaliada exportada pelo pipeline geométrico.
+- [`heatmaps/gt_heatmap_colored.ply`](../../code/examples/output/heatmaps/gt_heatmap_colored.ply): malha com cores do heatmap.
 
-Os CSVs de execução registram caminhos locais das malhas; eles podem variar em outra máquina. [`environment.yml`](../../environments/environment.yml) lista as dependências gerais, enquanto [`environment-lock.yml`](../../environments/environment-lock.yml) fixa as versões exportadas do ambiente Windows `meshEval`. Esse ambiente usa PyTorch CPU-only, sem CUDA; portanto, a aceleração CUDA não foi testada. O pipeline perceptual executou em CPU. A execução de exemplo não é uma validação end-to-end desses cenários. Há testes unitários de pontos idênticos, deslocamento e transformações, mas a análise sistemática de malhas deslocadas, redimensionadas, com buracos ou densidades diferentes continua pendente no [plano de validação](../implementation/README.md). As instruções de instalação estão na seção [Installation](../../README.md#user-content-installation) do README principal.
+## Limites deste registro
+
+- **Não é uma validação sistemática.** Malhas deslocadas, redimensionadas, com buracos ou com outras densidades continuam no [plano de validação](../implementation/README.md).
+- **CUDA não foi testada.** O ambiente usado tinha PyTorch só para CPU; suas versões estão em [`environment-lock.yml`](../../code/environments/environment-lock.yml).
+- Os CSVs guardam os caminhos usados na execução (`data/samples/`). As mesmas malhas estão hoje em `code/data/sample/1-monkey/`.

@@ -1,47 +1,46 @@
-# Implementação — validação sistemática e plano de evolução
+# Implementação — testes e validação
 
-Este documento reúne o que já está testado no pacote `src/meshcomparison/`, o que ainda precisa ser validado e as evoluções previstas. A estrutura dos módulos está resumida na [visão geral da documentação](../README.md#user-content-entrada-rápida-para-a-versão-atual).
+O que os testes cobrem, o que falta validar e as evoluções possíveis. Os módulos estão descritos na [visão geral](../README.md#user-content-módulos).
 
-## 1. O que já está testado
+## O que já é testado
 
-Os testes abaixo **existem no repositório**; isso não equivale a afirmar que foram executados nesta revisão nem que têm cobertura completa.
-
-| Componente | Evidência existente | Limite |
+| Teste | Cobre | Não cobre |
 | --- | --- | --- |
-| Erros geométricos entre pontos | [`tests/test_geometry.py`](../../tests/test_geometry.py): nuvens idênticas e deslocamento de um ponto | Não exercita pipeline de malhas completo nem superfície contínua |
-| MSE, amostragem e transformação de caixa | [`tests/test_common.py`](../../tests/test_common.py) | Não comprova convergência robusta de ICP em todas as situações |
-| Device CPU/CUDA e avisos | [`tests/test_device.py`](../../tests/test_device.py) com simulações (*mocks*) | Não confirma GPU real nem execução de LPIPS em CUDA |
-| PSNR e máscaras | [`tests/test_perceptual.py`](../../tests/test_perceptual.py) | Não confirma renderização/LPIPS/SSIM em cenário multivista completo |
-| Preparo comum e exportação alinhada | [`tests/test_prepare.py`](../../tests/test_prepare.py) | Não cobre todas as condições geométricas nem a convergência robusta de ICP |
-| Configuração e worker da GUI | [`tests/test_gui_config.py`](../../tests/test_gui_config.py), [`tests/test_worker.py`](../../tests/test_worker.py) | Worker exercitado em subprocesso para geometria; não abre janela nem valida Qt/PyVistaQt |
-| Leitura de resultados para o viewer | [`tests/test_outputs.py`](../../tests/test_outputs.py) | Não valida a interação real com o viewer 3D |
-| Escala do heatmap (percentil 95) | [`tests/test_heatmap.py`](../../tests/test_heatmap.py) | Não valida a imagem renderizada do heatmap |
-| Reuso do renderer offscreen | [`tests/test_rendering.py`](../../tests/test_rendering.py): renderer reutilizado igual a renders avulsos | Ignorado (*skip*) sem OpenGL offscreen; não compara com o renderer do código original |
-| Galeria de imagens da GUI | [`tests/test_gallery.py`](../../tests/test_gallery.py): pareamento GT/RM por vista e ordenação | Lógica sem Qt; não abre a janela |
-| Schema dos CSVs | [`tests/test_output_schema.py`](../../tests/test_output_schema.py): executa os pipelines em subprocesso e compara colunas com `examples/output/metrics/` | Verifica estrutura, não valores científicos |
+| [`test_geometry.py`](../../code/tests/test_geometry.py) | Métricas de nuvens idênticas e com um ponto deslocado | Malhas completas |
+| [`test_common.py`](../../code/tests/test_common.py) | MSE, subamostragem e transformação por caixa delimitadora | Convergência do ICP |
+| [`test_prepare.py`](../../code/tests/test_prepare.py) | Gatilho do ICP, exportação na escala de entrada e colunas da transformação | Geometrias variadas |
+| [`test_heatmap.py`](../../code/tests/test_heatmap.py) | Escala no percentil 95 | Imagem renderizada |
+| [`test_perceptual.py`](../../code/tests/test_perceptual.py) | PSNR de imagens idênticas e máscara vazia, recorte e estatísticas | LPIPS e SSIM |
+| [`test_rendering.py`](../../code/tests/test_rendering.py) | Renderer reutilizado igual a renders avulsos; ignorado sem OpenGL offscreen | Comparação com o renderer original |
+| [`test_device.py`](../../code/tests/test_device.py) | Escolha entre CPU e CUDA, com simulações | GPU real |
+| [`test_gui_config.py`](../../code/tests/test_gui_config.py), [`test_gallery.py`](../../code/tests/test_gallery.py), [`test_outputs.py`](../../code/tests/test_outputs.py) | Configuração, progresso, galeria e leitura das saídas | Janela e visualizador 3D |
+| [`test_worker.py`](../../code/tests/test_worker.py) | Pipeline geométrico em subprocesso, como na interface | Janela |
+| [`test_output_schema.py`](../../code/tests/test_output_schema.py) | Colunas dos CSVs dos dois pipelines, comparadas com `code/examples/output/metrics/` | Valores científicos |
 
-O [workflow de CI](../../.github/workflows/ci.yml) chama Ruff, pytest e uma verificação de importação dos pipelines e do worker. Pelo pytest, `test_output_schema.py` e `test_worker.py` executam os pipelines em subprocesso com configuração reduzida (320 × 240 px; 2 vistas perceptuais em CPU) para verificar a estrutura das saídas; o CI **não** valida valores científicos, não roda a configuração padrão (100 vistas, 1600 × 1200 px), não usa CUDA e não faz teste gráfico da GUI.
+O [CI](../../.github/workflows/ci.yml) roda Ruff, pytest e um teste de importação. Os pipelines são executados com configuração reduzida (320 × 240 px e 2 vistas em CPU). O CI **não** verifica valores científicos, a configuração padrão, CUDA nem a janela da interface.
 
-## 2. O que ainda precisa ser implementado e comprovado
+Para rodar as mesmas verificações localmente, use `ruff check .` e `pytest` na pasta `code/`. Última execução registrada: 21/12/2026, no Windows, com 40 testes aprovados e nenhum erro do Ruff.
 
-| Caso de teste | Resultado esperado / objetivo | Prioridade |
+## O que falta validar
+
+| Caso | O que comprovar | Prioridade |
 | --- | --- | --- |
-| Malhas 3D idênticas | Métricas geométricas próximas de zero, sem alinhamento desnecessário | Alta |
-| Translação e rotação controladas | MSE pré/pós-ICP e transformação coerentes | Alta |
-| Escala uniforme | Distinguibilidade entre diferenças dimensionais e alinhamento com escala | Alta |
-| Diferenças de densidade de vértices | Compreender viés das métricas por vizinhos entre vértices | Alta |
-| Buracos e superfícies incompletas | Avaliar robustez, correspondências e localização dos erros | Alta |
-| Deformação localizada | Heatmap e métricas coerentes com regiões modificadas | Alta |
-| Renderização offscreen | Gerar PNGs consistentes com câmeras e parâmetros documentados | Alta |
-| LPIPS/PSNR/SSIM em múltiplas vistas | Validar contratos, máscaras, valores-limite e estabilidade | Alta |
-| Abertura, execução e cancelamento via GUI | Teste manual documentado ou teste Qt automatizado em ambiente compatível | Média |
-| CUDA disponível vs CPU-only | Verificar device real, avisos, metadados e equivalência metodológica | Média |
+| Malhas idênticas | Métricas próximas de zero, sem ICP | Alta |
+| Translação e rotação conhecidas | MSE antes e depois do ICP e transformação coerentes | Alta |
+| Escala uniforme | Diferença de tamanho distinguível do efeito do ICP com escala | Alta |
+| Densidades de vértices diferentes | Viés das distâncias entre vértices | Alta |
+| Buracos e superfícies incompletas | Robustez e localização dos erros | Alta |
+| Deformação localizada | Heatmap e métricas coerentes com a região alterada | Alta |
+| Renderização offscreen | PNGs consistentes com câmeras e parâmetros | Alta |
+| LPIPS, PSNR e SSIM em várias vistas | Máscaras, valores-limite e estabilidade | Alta |
+| Uso da interface | Abertura, execução e cancelamento | Média |
+| CUDA e CPU | Dispositivo real, avisos, metadados e diferenças numéricas | Média |
 
-Separe testes unitários rápidos dos testes de integração pesados. Controle SO, resolução, driver/renderizador, tolerâncias numéricas, parâmetros de câmera e versões de modelo. Um teste sintético que passa **não** demonstra equivalência de resultados entre GPU/CPU ou entre sistemas operacionais.
+Os critérios de aceitação estão na [matriz T-01 a T-10](../harness/CONTRATOS-CIENTIFICOS.md) dos contratos. Separe testes rápidos dos pesados e registre sistema, driver, resolução, tolerâncias, câmeras e versões. Passar em um teste sintético não demonstra equivalência entre CPU e GPU nem entre sistemas.
 
-## 3. Exemplo reproduzível já possível
+## Exemplo mínimo
 
-O código seguinte usa a **função real** `compute_metrics` do pacote, após instalação editável:
+Com o pacote instalado, este código verifica que nuvens idênticas têm distância zero. Ele não valida o ICP nem malhas completas.
 
 ```python
 # Verifica que nuvens de pontos idênticas têm distância geométrica nula
@@ -56,22 +55,19 @@ assert np.isclose(result["hausdorff"], 0.0)
 assert np.isclose(result["rmse"], 0.0)
 ```
 
-Isso verifica uma propriedade básica de **distâncias entre vértices**; não valida ICP nem avaliação de malhas tridimensionais inteiras.
+## Evoluções possíveis
 
-## 4. Melhoria de arquitetura: fazer depois de proteger as métricas
+- Amostragem uniforme da superfície.
+- Análise topológica.
+- Escolha entre ICP com e sem escala.
+- PSNR RGB convencional, como métrica separada.
 
-Potenciais evoluções: amostragem uniforme de superfície, análise topológica, escolha de ICP com/sem escala, PSNR RGB convencional e validação de renderização. A **separação em módulos já foi implementada** em `src/meshcomparison/`, portanto não deve continuar como uma tarefa pendente genérica. Alterações nas definições científicas exigem testes de regressão e documentação (ADR) antes de comparar novos CSVs com o histórico.
-
-## 5. Ajustes recentes da implementação
-
-O preparo compartilhado dos pipelines agora está em [`common/prepare.py`](../../src/meshcomparison/common/prepare.py); a camada GUI foi separada em painéis, supervisor, worker de processo filho e carregador de saídas. A mensagem de progresso do pipeline perceptual também usa agora o número real de vistas (`num_views`). Esses testes cobrem partes isoladas do contrato; não substituem a validação end-to-end e a inspeção da janela em um ambiente gráfico real.
+Todas mudam a metodologia: exigem aprovação, ADR e testes de regressão, conforme os [contratos científicos](../harness/CONTRATOS-CIENTIFICOS.md).
 
 ## Critérios de conclusão
 
-- [ ] Casos geométricos controlados (identidade, transformação, deformação, incompletude e densidade) automatizados.
-- [ ] Teste integrado de pelo menos uma execução completa dos pipelines com saídas verificadas.
-- [ ] GPU/GUI, se declaradas suportadas, testadas em ambiente real e documentadas.
-- [ ] Metodologia, parâmetros, tolerâncias e comandos de reprodução registrados.
-- [ ] Resultados comparáveis e exceções conhecidos sem mascarar falhas.
-
-Retorne à [visão geral da documentação](../README.md), ao [guia de Harness](../harness/README.md) ou ao [README principal](../../README.md).
+- [ ] Casos geométricos controlados automatizados.
+- [ ] Uma execução completa dos dois pipelines com saídas verificadas.
+- [ ] GPU e interface testadas em ambiente real e documentadas.
+- [ ] Parâmetros, tolerâncias e comandos de reprodução registrados.
+- [ ] Exceções conhecidas documentadas, sem mascarar falhas.

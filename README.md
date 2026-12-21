@@ -35,14 +35,13 @@ Mesh Comparison is a **Python desktop application** for comparing a ground-truth
 
 - [Evaluation criteria](#user-content-evaluation-criteria)
 - [Example results](#user-content-example-results)
-  - [Geometric metric snapshot](#user-content-geometric-metric-snapshot)
-  - [Perceptual summary — desktop screenshot](#user-content-perceptual-summary--desktop-screenshot)
+  - [Geometric metric](#user-content-geometric-metric-snapshot)
+  - [Perceptual summary](#user-content-perceptual-summary--desktop-screenshot)
 - [Technologies](#user-content-technologies)
 - [Workspace layout](#user-content-workspace-layout)
 - [Requirements](#user-content-requirements)
 - [Installation](#user-content-installation)
 - [Run](#user-content-run)
-  - [Desktop interface](#user-content-desktop-interface)
 - [Validate on Windows](#user-content-validate-on-windows)
 - [Pipelines](#user-content-pipelines)
   - [Geometric evaluation](#user-content-geometric-evaluation)
@@ -65,7 +64,7 @@ The diagram shows the **evaluation flow**. In the desktop app, `gui/runner.py` s
 
 | Criterion | Methods | Assesses |
 | --- | --- | --- |
-| **Geometric fidelity** | Chamfer, Hausdorff, RMSE (lower is better) | How closely the RM surface approximates the GT |
+| **Geometric fidelity** | Chamfer, Hausdorff, RMSE (lower is better) | How close the vertices of the two meshes are |
 | **Alignment** | Conditional ICP | Pose correction before measuring; a preparation step, **not** a quality score |
 | **Localized deviations** | Distance heatmap | **Where** the surfaces diverge |
 | **Perceptual similarity** | PSNR, SSIM (higher is better), LPIPS (lower is better) | Visual similarity under matched camera views |
@@ -74,21 +73,17 @@ Mesh Comparison **does not generate meshes from images**; it evaluates a supplie
 
 ## Example results
 
-The images below are sample outputs from the geometric and perceptual pipelines. This recorded run used 100 camera views; the pre-alignment normalized MSE was below the configured threshold, so ICP alignment was skipped.
-
-**Execution status:** Both pipelines completed without errors with the repository's example meshes. This confirms the example workflow, but does not constitute systematic validation across varied mesh conditions.
+Recorded run with the repository's sample meshes and 100 camera views. ICP alignment was skipped because the pre-alignment MSE was below the threshold. The [full example report](docs/results/README.md) (in Portuguese) has all metrics and views.
 
 ### Geometric metric snapshot
 
-**Geometric metrics** (reported in the original GT mesh units):
+Values in the original GT mesh units; lower is better.
 
-| Metric | Result | Direction |
-| --- | ---: | --- |
-| Mean Chamfer distance | 0.00706686 | Lower is better |
-| Symmetric Hausdorff distance | 0.308021 | Lower is better |
-| Symmetric RMSE | 0.0322591 | Lower is better |
-
-These values describe this example run.
+| Metric | Result |
+| --- | ---: |
+| Mean Chamfer distance | 0.00706686 |
+| Symmetric Hausdorff distance | 0.308021 |
+| Symmetric RMSE | 0.0322591 |
 
 ### Perceptual summary — desktop screenshot
 
@@ -96,34 +91,32 @@ These values describe this example run.
   <img src="assets/interface/perceptual-summary-example.png" width="100%" alt="Screenshot of the Mesh Comparison desktop Results tab, showing LPIPS, PSNR (dB), and SSIM perceptual summary statistics across evaluated camera views">
 </p>
 
-*Screenshot of the perceptual summary for the example GT/RM mesh pair.* Lower LPIPS is better; higher PSNR and SSIM are better under comparable settings. The screenshot's rounded values differ slightly from the versioned [example results](docs/results/README.md), so treat them as separately recorded results until the respective run settings and metadata are matched.
+*Results tab for the sample meshes.* The screenshot was recorded separately, and its rounded values differ slightly from the [recorded example results](docs/results/README.md).
 
 <table>
   <tr>
     <td width="50%" align="center">
       <strong>Ground-truth mesh (GT)</strong><br>
-      <img src="examples/output/renders/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
+      <img src="assets/readme/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
     </td>
     <td width="50%" align="center">
       <strong>Aligned reconstructed mesh (RM)</strong><br>
-      <img src="examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
+      <img src="assets/readme/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Geometric distance heatmap</strong><br>
-      <img src="examples/output/heatmaps/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
+      <img src="assets/readme/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Perceptual comparison — view 1</strong><br>
-      <img src="examples/output/renders/pairs/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
+      <img src="assets/readme/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
     </td>
   </tr>
 </table>
-
-The [full example report](docs/results/README.md) (currently in Portuguese) contains all metrics, metadata, and additional views.
 
 ## Technologies
 
@@ -140,66 +133,60 @@ The [full example report](docs/results/README.md) (currently in Portuguese) cont
 | Matplotlib / imageio | 3.11.2 / 2.38.1 | Heatmaps and image output |
 | pandas | 3.0.6 | Metrics and CSV reports |
 
-Versions are taken from the [Windows CUDA environment snapshot](environments/requirements-windows-cu128.txt), **not** from automatic runtime detection. The [Conda environment](environments/environment.yml) lists the general dependencies.
+Versions come from the [Windows CUDA snapshot](code/environments/requirements-windows-cu128.txt); the [Conda environment](code/environments/environment.yml) does not pin them.
 
 ## Workspace layout
 
 ```text
 mesh-comparison/
-├── src/meshcomparison/
-│   ├── common/                # Shared I/O, alignment and rendering utilities
-│   ├── geometry/              # Geometric evaluation and heatmaps
-│   ├── perceptual/            # Multi-view perceptual evaluation
-│   └── gui/                   # Desktop interface and pipeline execution
-├── data/samples/              # Sample GT and RM meshes
-├── examples/output/           # Versioned example results
-│   ├── aligned/
-│   ├── heatmaps/
-│   ├── metrics/
-│   └── renders/
-├── environments/              # Conda and Windows CUDA dependency files
-├── assets/                    # Interface screenshots and previews
+├── code/                      # Everything needed to run the project
+│   ├── src/meshcomparison/
+│   │   ├── common/            # Shared I/O, alignment and rendering utilities
+│   │   ├── geometry/          # Geometric evaluation and heatmaps
+│   │   ├── perceptual/        # Multi-view perceptual evaluation
+│   │   └── gui/               # Desktop interface and pipeline execution
+│   ├── tests/                 # Automated tests
+│   ├── data/sample/           # Sample GT and RM meshes
+│   ├── examples/output/       # Versioned example results
+│   ├── environments/          # Conda and Windows CUDA dependency files
+│   └── pyproject.toml
+├── assets/                    # Interface screenshots, previews and README images
 ├── docs/
 │   ├── harness/               # Agent Harness, scientific contracts and roadmap
 │   ├── implementation/        # Existing tests, validation plan and evolution
 │   ├── results/               # Recorded example run
 │   ├── archived/              # Historical READMEs (not current instructions)
 │   └── assets/
-├── tests/                     # Automated tests
 ├── AGENTS.md                  # Repository-wide coding agent instructions
-├── pyproject.toml
+├── CLAUDE.md, CODEX.md        # Pointers to AGENTS.md
 ├── LICENSE
 └── README.md
 ```
 
-Use `data/samples/gt.stl` (GT) and `data/samples/mod.stl` (RM) to try the application. The interface saves new results to the selected output folder (default: `output/`); versioned example results are in `examples/output/`. Choose a new output folder for each experiment to avoid overwriting files.
-
 ## Requirements
 
-Use Python 3.12 with the project dependencies and a graphical desktop environment. The interface uses PySide6/PyVistaQt; mesh evaluation requires an OpenGL-capable rendering setup.
+- Windows with [Anaconda or Miniconda](https://www.anaconda.com/download) and Git
+- A desktop session with OpenGL support
+- Optional: an NVIDIA GPU to speed up LPIPS; without one, it runs on the CPU
 
 ## Installation
 
-Open **Anaconda Prompt** in the repository folder. Create the environment only if it does not already exist:
+Do this only once. Open **Anaconda Prompt** and run:
 
 ```bat
+git clone https://github.com/lianeheidemann/mesh-comparison.git
+cd mesh-comparison\code
 conda env create -f environments/environment.yml
-```
-
-Then activate it and install the project:
-
-```bat
 conda activate meshEval
 python -m pip install -e . --no-deps
 ```
 
-If Conda reports `prefix already exists`, the environment is already there. Skip `conda env create` and run the activation and install commands above. The `environment.yml` file includes the desktop interface dependencies. The `--no-deps` option registers the project without installing its dependencies, so an older environment may still need the GUI packages:
+If you already have the repository, skip `git clone` and enter its `code` folder with `cd /d <path to mesh-comparison>\code`. The remaining commands only work **inside the `code` folder**.
 
-```bat
-python -m pip install PySide6 pyvista pyvistaqt
-```
+<details>
+<summary><strong>Alternative: pinned versions with CUDA 12.8 (NVIDIA GPU)</strong></summary>
 
-**For a pinned Windows CUDA 12.8 setup**, create a virtual environment with Python 3.12 and install the pip snapshot, which points to the `cu128` PyTorch wheels:
+With Python 3.12, run these commands inside the `code` folder instead of the Conda commands above:
 
 ```bat
 python -m venv .venv
@@ -208,95 +195,111 @@ python -m pip install -r environments/requirements-windows-cu128.txt
 python -m pip install -e . --no-deps
 ```
 
-The interface's **Compute device (LPIPS)** defaults to **Auto — prefer CUDA**, with CPU fallback. A CUDA-enabled PyTorch installation and compatible NVIDIA driver are required for LPIPS GPU acceleration; see the [official PyTorch installation selector](https://pytorch.org/get-started/locally/). The geometric pipeline is not accelerated by this LPIPS setting.
+To start the application later, activate this environment with `.venv\Scripts\activate` instead of `conda activate meshEval`.
+
+</details>
 
 ## Run
 
-### Desktop interface
-
-With the `meshEval` environment active, start the interface with:
-
-```bat
-mesh-gui
-```
-
-The window opens maximized, with the Windows title bar and taskbar visible. If that command is not found, use `python -m meshcomparison.gui`. If Python reports `No module named 'PySide6'`, install the GUI packages as described in [Installation](#user-content-installation). The GUI needs a desktop session. See [Validate on Windows](#user-content-validate-on-windows) for choosing meshes and running an evaluation.
-
-## Validate on Windows
-
-With the project installed, check which device PyTorch can use:
+Each time you want to use the application, open **Anaconda Prompt** and run:
 
 ```bat
 conda activate meshEval
-python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
 mesh-gui
 ```
 
-In the interface, select `data/samples/gt.stl` for **Ground truth (GT)** and `data/samples/mod.stl` for **Reconstruction (RM)**. Choose a **new output folder**, keep both **Geometric** and **Perceptual** enabled, leave **Compute device (LPIPS)** on **Auto — prefer CUDA**, and click **Run evaluation**. The viewer shows the aligned meshes and heatmap; the **Results** tab shows perceptual statistics and images.
+The window opens separately, and the prompt returns without printing a message. If no window appears, see [Troubleshooting](#user-content-troubleshooting).
 
-Compare the generated CSVs in the output folder with the [recorded example metrics](examples/output/metrics/) under comparable settings. Small numerical differences, especially between CPU and GPU runs, are possible.
+## Validate on Windows
+
+Try the application with the sample meshes:
+
+1. In **Ground truth (GT)**, select `code/data/sample/1-monkey/gt.stl`.
+2. In **Reconstruction (RM)**, select `code/data/sample/1-monkey/mod.stl`.
+3. Choose a **new output folder**, so that earlier results are not overwritten.
+4. Keep **Geometric** and **Perceptual** enabled, and **Compute device (LPIPS)** on **Auto — prefer CUDA**.
+5. Click **Run evaluation**.
+
+The viewer shows the aligned meshes and heatmap; the **Results** tab shows perceptual statistics and images. Compare the generated CSVs with the [recorded example metrics](code/examples/output/metrics/). Small numerical differences, especially between CPU and GPU runs, are possible.
 
 ## Pipelines
 
+Output paths are relative to the selected output folder. Definitions and formulas are in the [scientific contracts](docs/harness/CONTRATOS-CIENTIFICOS.md) (in Portuguese).
+
 ### Geometric evaluation
 
-The geometric pipeline (`src/meshcomparison/geometry/`) uses the shared preparation function in `src/meshcomparison/common/prepare.py` to normalize both meshes using the ground-truth bounding-box diagonal and conditionally run similarity ICP (rotation, translation, and uniform scale) when pre-alignment normalized MSE exceeds the threshold. It measures symmetric nearest-vertex distances, writes one shared-view render per mesh and a ground-truth vertex-distance heatmap.
+Code: `code/src/meshcomparison/geometry/`. The pipeline:
 
-Main outputs (relative to the output folder; the committed sample run is in `examples/output/`):
+1. Normalizes both meshes by the GT bounding-box diagonal.
+2. Runs similarity ICP (rotation, translation and uniform scale) only if the pre-alignment MSE exceeds the threshold.
+3. Measures symmetric nearest-vertex distances and renders both meshes and the GT heatmap.
 
-- `output/metrics/metrics_geometry.csv`: pre/post-alignment MSE, mean Chamfer distance, symmetric Hausdorff distance, symmetric RMSE, alignment status, and transform metadata. Distance metrics are reported both normalized and in the original ground-truth units.
-- `output/aligned/rm_aligned.ply`: aligned reconstructed mesh, exported in the input ground-truth scale.
-- `output/renders/gt_ortho.png` and `output/renders/rm_aligned_ortho.png`: orthographic renders.
-- `output/heatmaps/gt_heatmap_ortho.png`: rendered distance heatmap; `gt_heatmap_colored.ply` is the colored mesh used to create it.
+| Output | Content |
+| --- | --- |
+| `metrics/metrics_geometry.csv` | MSE before and after alignment, Chamfer, Hausdorff, RMSE, alignment status and transform; distances in normalized and GT units |
+| `aligned/rm_aligned.ply` | Aligned RM in the original GT scale |
+| `renders/gt_ortho.png`, `renders/rm_aligned_ortho.png` | Orthographic renders |
+| `heatmaps/gt_heatmap_ortho.png`, `heatmaps/gt_heatmap_colored.ply` | Heatmap image and colored mesh |
 
 ### Perceptual evaluation
 
-The perceptual pipeline (`src/meshcomparison/perceptual/`) uses the same shared mesh preparation and conditional ICP alignment, then renders the meshes across a rotating set of camera azimuths. It computes masked LPIPS, PSNR, and SSIM per view and summarizes their distributions; the number of views and saved views are listed under [Parameters](#user-content-parameters).
+Code: `code/src/meshcomparison/perceptual/`. The pipeline prepares and aligns the meshes in the same way, renders them from camera angles around the object, and computes LPIPS, PSNR and SSIM for each view.
 
-Main outputs:
-
-- `output/metrics/per_view_metrics.csv`: one row per view with LPIPS, PSNR, SSIM, camera angle, and framing values.
-- `output/metrics/metrics_perceptual.csv`: min, max, 25th/75th percentiles, median, and mean for each perceptual metric.
-- `output/metrics/run_metadata.csv`: input paths, alignment details, view settings, and the final transform.
-- `output/aligned/rm_aligned.ply`: the same aligned mesh written by the geometric pipeline.
-- `output/renders/gt/`, `output/renders/rm/`, and `output/renders/pairs/`: saved images for the selected views.
+| Output | Content |
+| --- | --- |
+| `metrics/per_view_metrics.csv` | LPIPS, PSNR, SSIM, camera angle and framing for each view |
+| `metrics/metrics_perceptual.csv` | Min, max, 25th/75th percentiles, median and mean of each metric |
+| `metrics/run_metadata.csv` | Input paths, alignment, view settings and final transform |
+| `aligned/rm_aligned.ply` | Same aligned mesh as the geometric pipeline |
+| `renders/gt/`, `renders/rm/`, `renders/pairs/` | Images of the selected views |
 
 ## Parameters
 
-The interface shows analysis parameters as **fixed values** configured in `RunConfig` (`src/meshcomparison/gui/config.py`): ICP MSE threshold `1e-4` (alignment runs only above it), render size `1600 × 1200`, elevation `25.264°`, geometric camera azimuth `-135°`, `100` perceptual views (images saved for views `1 33 66`), camera margin `1.05` and camera radius factor `1.45`. Images are saved only for the view numbers that exist.
+The interface uses fixed values, defined in `RunConfig` (`code/src/meshcomparison/gui/config.py`):
+
+| Parameter | Value |
+| --- | --- |
+| ICP MSE threshold (alignment runs only above it) | `1e-4` |
+| Render size | `1600 × 1200` |
+| Camera elevation | `25.264°` |
+| Geometric camera azimuth | `-135°` |
+| Perceptual views | `100` |
+| Views saved as images | `1`, `33`, `66` |
+| Camera margin / radius factor | `1.05` / `1.45` |
 
 ## Scope and limitations
 
-- STL files do not store physical units. Geometric distances use the unit system of the GT mesh.
-- CI checks code and output structure only, not metric values, CUDA or the GUI window; see [Development](#user-content-development).
-- Basic unit tests already cover identical vertex clouds, a simple point offset and bounding-box scale/translation, plus perceptual helper and GUI-configuration behavior. **Systematic end-to-end validation on controlled meshes** (deformations, incomplete surfaces, different sampling densities and rendering regression) is still pending; see the [validation plan](docs/implementation/README.md).
+- STL files do not store physical units; distances use the units of the GT mesh.
+- Distances are measured between vertices, not surfaces, so vertex density affects the results.
+- Systematic validation on controlled meshes is still pending; see the [validation plan](docs/implementation/README.md).
 
 ## Development
 
-The [documentation index](docs/README.md) describes the package structure; the [implementation guide](docs/implementation/README.md) covers existing tests and the validation plan; and [Harness documentation](docs/harness/README.md) describes the documented (not yet fully implemented) agent-development workflow.
-
-### Agent Harness for Scientific Integrity
-
-This project adopts an **Agent Harness** to guide AI-assisted development while safeguarding scientific integrity, methodological consistency, and reproducibility.
-
-Codex, Claude Code and other coding agents follow repository-level instructions defined in [AGENTS.md](AGENTS.md), with the [Scientific Contracts (CC-01–CC-13)](docs/harness/CONTRATOS-CIENTIFICOS.md) serving as the mandatory methodological reference.
-
-The harness establishes safeguards against unintended changes to geometric and perceptual metrics, alignment procedures, rendering parameters, and evaluation outputs. Methodological changes require explicit review and scientific validation. These safeguards support scientific validity but do not independently establish it; numerical equivalence and regression testing remain necessary.
-
-`environments/environment.yml` also installs `pytest` and `ruff`. From the activated environment (with `pip install -e . --no-deps` done):
+From the activated environment, inside the `code` folder:
 
 ```bat
 ruff check .
 pytest
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, the tests and an import check of both pipelines and the worker. Its subprocess tests run the pipelines with offscreen rendering at a reduced configuration (320 × 240 px, 2 perceptual views on CPU) to check output structure only; CI does not validate metric values, the default 100-view configuration, CUDA execution or the GUI window.
+GitHub Actions runs the same checks. They do not verify the scientific values, CUDA or the GUI window; see [what is tested](docs/implementation/README.md). The [documentation index](docs/README.md) (in Portuguese) covers the architecture and the other guides.
+
+### Agent Harness for Scientific Integrity
+
+Coding agents such as Codex and Claude Code must follow [AGENTS.md](AGENTS.md), which `CLAUDE.md` and `CODEX.md` point to, and the [Scientific Contracts (CC-01–CC-13)](docs/harness/CONTRATOS-CIENTIFICOS.md). Changes to metrics, alignment, cameras or outputs require human approval and regression tests. These rules support scientific integrity but do not prove it. See the [Harness documentation](docs/harness/README.md) for the current status.
 
 ## Troubleshooting
 
+<details><summary></summary>
+- **`EnvironmentFileNotFound` or `does not appear to be a Python project`**: the prompt is not in the `code` folder. Run `cd /d <path to mesh-comparison>\code` and try again.
+- **`No module named 'meshcomparison'` after updating the repository**: the project moved to the `code` folder. Enter that folder and run `python -m pip install -e . --no-deps` again.
+- **`prefix already exists`**: the `meshEval` environment already exists. Skip `conda env create` and continue with `conda activate meshEval`.
+- **`mesh-gui` is not found or no window appears**: activate the environment and run `python -m meshcomparison.gui`, which shows errors in the prompt.
+- **`No module named 'PySide6'`**: run `python -m pip install PySide6 pyvista pyvistaqt`.
 - **`pyrender` fails to create an offscreen context**: a working offscreen OpenGL setup is required. On headless Linux, install `libegl1 libgl1 libglu1-mesa libosmesa6` and set `PYOPENGL_PLATFORM=egl` (as the CI does).
-- **CUDA not available**: expected on CPU-only installs; LPIPS then runs on CPU, just slower.
+- **CUDA not available**: expected on CPU-only installs; LPIPS then runs on CPU, just slower. To check, run `python -c "import torch; print(torch.cuda.is_available())"`. GPU use requires a CUDA-enabled PyTorch build (see the alternative in [Installation](#user-content-installation) or the [PyTorch selector](https://pytorch.org/get-started/locally/)) and a compatible NVIDIA driver. Only LPIPS uses this setting; the geometric pipeline does not.
 - **`.fbx` files are not supported**: convert them to STL, OBJ or PLY first.
+</details>
 
 ## Interface
 

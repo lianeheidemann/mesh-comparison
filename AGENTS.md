@@ -2,6 +2,8 @@
 
 These repository-wide instructions apply to Codex, Claude Code, and other coding agents. **Read and follow [docs/harness/CONTRATOS-CIENTIFICOS.md](docs/harness/CONTRATOS-CIENTIFICOS.md) before planning or making changes to mesh loading, preparation, registration, metrics, rendering, reports, or their tests.** The scientific contracts are the mandatory methodological reference. Also consult [docs/harness/README.md](docs/harness/README.md) for the project's harness workflow.
 
+The Python project (`src/`, `tests/`, `data/`, `examples/`, `environments/`, `pyproject.toml`) is in [code/](code/). Run `ruff check .` and `pytest` from that folder. `CLAUDE.md` and `CODEX.md` only point to this file; keep all rules here.
+
 ## Scientific baseline and scope
 
 The project compares an existing ground-truth mesh (GT) against an existing reconstructed mesh (RM). It does **not** itself reconstruct a 3D mesh from a single image. The original implementation is [ThiagoFigueiroRibeiro/MeshComparison](https://github.com/ThiagoFigueiroRibeiro/MeshComparison), inspected at commit `86d0959f943735ba058ed16b82b3c2836034aad9`. Do not claim the methodology has been independently scientifically validated or that refactoring preserves numerical equivalence without executing suitable tests.

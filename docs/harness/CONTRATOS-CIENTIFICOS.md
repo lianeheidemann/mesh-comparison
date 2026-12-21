@@ -1,16 +1,18 @@
 # Contratos científicos — Mesh Comparison (GT × RM)
 
-> **Estado:** especificação documental proposta e rastreável, derivada de inspeção estática; **não** é certificação de equivalência numérica, nem teste executado, nem alteração dos algoritmos.
+> **Estado:** especificação baseada em inspeção do código. **Não** certifica equivalência numérica nem execução de testes.
 >
-> **Referência de origem:** [ThiagoFigueiroRibeiro/MeshComparison](https://github.com/ThiagoFigueiroRibeiro/MeshComparison), `main` em `86d0959f943735ba058ed16b82b3c2836034aad9`; arquivos [mesh_eval_pipeline.py](https://github.com/ThiagoFigueiroRibeiro/MeshComparison/blob/86d0959f943735ba058ed16b82b3c2836034aad9/mesh_eval_pipeline.py) e [percept_eval_pipeline.py](https://github.com/ThiagoFigueiroRibeiro/MeshComparison/blob/86d0959f943735ba058ed16b82b3c2836034aad9/percept_eval_pipeline.py).
+> **Código original:** [ThiagoFigueiroRibeiro/MeshComparison](https://github.com/ThiagoFigueiroRibeiro/MeshComparison), `main` em `86d0959f943735ba058ed16b82b3c2836034aad9`: [mesh_eval_pipeline.py](https://github.com/ThiagoFigueiroRibeiro/MeshComparison/blob/86d0959f943735ba058ed16b82b3c2836034aad9/mesh_eval_pipeline.py) e [percept_eval_pipeline.py](https://github.com/ThiagoFigueiroRibeiro/MeshComparison/blob/86d0959f943735ba058ed16b82b3c2836034aad9/percept_eval_pipeline.py). Não é uma referência científica publicada ou validada externamente.
 >
-> **Adaptação inspecionada:** `lianeheidemann/mesh-comparison`, branch `single-view-3d-reconstruction`, commit `d600f68dae3d083803fc5c53842051856a8c32f8` (19/10/2026). Reavaliar o documento quando o código mudar.
+> **Adaptação inspecionada:** `lianeheidemann/mesh-comparison`, branch `single-view-3d-reconstruction`, commit `d600f68dae3d083803fc5c53842051856a8c32f8` (19/10/2026). Reavaliar quando o código mudar.
 >
-> **Convenção:** **ORIGINAL** = comportamento identificado no código-fonte de origem; **ATUAL** = presente na implementação inspecionada; **VALIDAR** = critério recomendado, ainda sem execução/comprovação aqui; **MUDANÇA METODOLÓGICA** = exige aprovação, comparação de resultados e ADR.
+> **Convenção:** **ORIGINAL** = comportamento do código de origem; **ATUAL** = presente na implementação inspecionada; **VALIDAR** = critério recomendado, ainda não comprovado; **MUDANÇA METODOLÓGICA** = exige aprovação, comparação de resultados e ADR.
+>
+> **Caminhos:** `src/`, `tests/` e `data/` são relativos à pasta `code/`.
 
 ## 1. Escopo e regra geral
 
-O código de origem **avalia** a diferença entre uma malha de referência (**GT**, ground truth) e outra malha já reconstruída (**RM**). **Não implementa a reconstrução de uma malha 3D a partir de uma imagem**. A comparação é dividida em:
+O projeto **avalia** a diferença entre uma malha de referência (**GT**, ground truth) e uma malha já reconstruída (**RM**). **Não reconstrói malhas a partir de imagens**. A comparação tem duas partes:
 
 1. **Geometria:** distâncias Euclidianas entre **vértices e seus vértices vizinhos mais próximos**; normalização e alinhamento condicional por ICP com escala; heatmap direcional.
 2. **Percepção:** renderizações ortográficas de GT e RM alinhada sob as mesmas câmeras; LPIPS, PSNR e SSIM por vista; estatísticas agregadas.
@@ -239,19 +241,17 @@ Esse manifesto é **proposta**, não recurso já comprovado no original.
 | T-09 | Saídas originais vs. refatoradas | Comparar valores e schemas sob **entradas/parâmetros/versões idênticos** | **VALIDAR** |
 | T-10 | Dados inválidos/sem máscara/GT degenerada | Falha visível e sem resultados apresentados como sucesso | **VALIDAR** |
 
-**Separação importante:** os testes unitários existentes em `tests/` cobrem partes das fórmulas; os testes `test_output_schema.py` e `test_worker.py` já possuem integração por subprocesso. Não reimplementar o que existe: **estender** com resultados esperados e tolerâncias justificadas. Nenhum teste adicional foi criado nem executado por este documento.
+Os testes atuais cobrem partes das fórmulas e a estrutura das saídas ([inventário](../implementation/README.md)). **Estenda-os** com valores esperados e tolerâncias justificadas, em vez de recriá-los.
 
 ## 7. Regras de governança para agentes
 
-**Antes de modificar o código:** ler este documento, `docs/harness/README.md`, os arquivos de origem citados e os módulos atuais correspondentes. Fazer plano com escopo, impacto numérico, testes, evidências e rollback.
+O fluxo de trabalho, o relatório e as proibições estão no [AGENTS.md](../../AGENTS.md). Para a metodologia:
 
 **Permitir sem decisão metodológica nova, desde que validado:** reorganização de módulos, melhorias na interface e otimização de desempenho que preservem a definição matemática, o tratamento dos dados e os resultados dentro de tolerância acordada.
 
 **Exigir aprovação humana + ADR + baseline comparativa antes de alterar:** normalização, unidades, distância vértice-vértice versus ponto-superfície, MSE/Chamfer/Hausdorff/RMSE, ICP com escala, limiares, amostragem, câmeras, iluminação, máscaras, definição legada de PSNR, modelo/pesos LPIPS, política de estatísticas finitas, schema/unidades dos CSVs.
 
-**Nunca:** ocultar falhas, afirmar testes não executados, relaxar tolerâncias sem justificativa ou misturar resultados de versões metodológicas diferentes sob o mesmo rótulo.
-
-**Evidência mínima em PR:** tarefa, commit inicial/final, parâmetros, execução real dos testes, comparação de resultados, arquivos alterados, diferenças deliberadas, limitações e decisão da pessoa revisora.
+**Nunca:** relaxar tolerâncias sem justificativa ou misturar resultados de versões metodológicas diferentes sob o mesmo rótulo.
 
 ## 8. Rastreabilidade: original → projeto atual
 
@@ -271,11 +271,7 @@ Esse manifesto é **proposta**, não recurso já comprovado no original.
 
 ## 9. Processo de aprovação da versão metodológica
 
-1. Registrar a **baseline de fato executada** (source commit, inputs, parâmetros, dependências, resultados).
-2. Implementar os testes de aceitação prioritários sem introduzir outra fórmula científica.
-3. Se for desejável corrigir PSNR, adotar comparação ponto-superfície ou mudar ICP, criar **nova metodologia versionada**, um ADR e métricas separadas; **não sobrescrever** resultados históricos como se fossem equivalentes.
-4. Validar PR em ambiente real, com revisão humana, antes de declarar este conjunto de contratos **aprovado/verificado**.
-
-**Leituras vinculadas:** [guia de Harness](README.md), [testes e regressões](step-by-step/03-testes-e-regressoes.md), [plano de validação científica](../implementation/README.md).
-
-**Autoria técnica de referência:** código-fonte de [ThiagoFigueiroRibeiro/MeshComparison](https://github.com/ThiagoFigueiroRibeiro/MeshComparison). Este documento caracteriza a metodologia observada e propõe verificações para o projeto derivado; não declara que o original seja uma referência científica publicada ou validada externamente.
+1. Registrar a **baseline executada**: commit, entradas, parâmetros, dependências e resultados.
+2. Implementar os testes de aceitação prioritários sem mudar fórmulas.
+3. Para corrigir o PSNR, adotar distância ponto-superfície ou mudar o ICP, criar uma **metodologia versionada**, com ADR e métricas separadas, sem sobrescrever resultados históricos.
+4. Validar o PR em ambiente real, com revisão humana, antes de declarar estes contratos **aprovados**.

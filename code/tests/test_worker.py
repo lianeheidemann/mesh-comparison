@@ -6,7 +6,7 @@ import pandas as pd
 
 from meshcomparison.gui.config import RunConfig, build_commands
 
-SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
+SAMPLES = Path(__file__).resolve().parents[1] / "data" / "sample" / "1-monkey"
 
 
 def test_geometry_worker_runs_from_the_gui_command(tmp_path):

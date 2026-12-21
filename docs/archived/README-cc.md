@@ -124,23 +124,23 @@ Sample values from the bundled `gt.stl` / `mod.stl` run (alignment was not trigg
   <tr>
     <td width="50%" align="center">
       <strong>Ground-truth mesh (GT)</strong><br>
-      <img src="../../examples/output/renders/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
+      <img src="../../code/examples/output/renders/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
     </td>
     <td width="50%" align="center">
       <strong>Aligned reconstructed mesh (RM)</strong><br>
-      <img src="../../examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
+      <img src="../../code/examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Geometric distance heatmap</strong><br>
-      <img src="../../examples/output/heatmaps/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
+      <img src="../../code/examples/output/heatmaps/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Perceptual comparison — view 1</strong><br>
-      <img src="../../examples/output/renders/pairs/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
+      <img src="../../code/examples/output/renders/pairs/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
     </td>
   </tr>
 </table>
@@ -204,7 +204,7 @@ The validated environment used CPU-only PyTorch. For GPU-accelerated LPIPS, inst
 | PyTorch, torchvision, LPIPS | Learned perceptual similarity (CUDA optional). |
 | scikit-image | SSIM calculation. |
 
-Exact versions are recorded in [`environment-lock.yml`](../../environments/environment-lock.yml).
+Exact versions are recorded in [`environment-lock.yml`](../../code/environments/environment-lock.yml).
 
 </details>
 

@@ -49,7 +49,7 @@ This workspace compares a ground-truth mesh with a reconstructed mesh. Convert F
 | scikit-image | 0.26.0 | Structural Similarity Index (SSIM) calculation. |
 | pandas | 3.0.6 | Tabular metrics, summaries, and CSV exports. |
 
-These versions were reported from the local Windows `meshEval` environment on 2026-10-17. Imports and both example pipelines were confirmed in that environment. PyTorch reports `2.14.1+cpu`; CUDA is unavailable, so perceptual evaluation runs on CPU. [`environment-lock.yml`](../../environments/environment-lock.yml) records the Python and pip package pins from this Windows snapshot; it does not pin the Conda executable version. [`environment.yml`](../../environments/environment.yml) remains the general, unpinned dependency list. These observed versions do not identify the environment that produced older outputs already in the repository. The installer’s base Python version is independent of the project environment.
+These versions were reported from the local Windows `meshEval` environment on 2026-10-17. Imports and both example pipelines were confirmed in that environment. PyTorch reports `2.14.1+cpu`; CUDA is unavailable, so perceptual evaluation runs on CPU. [`environment-lock.yml`](../../code/environments/environment-lock.yml) records the Python and pip package pins from this Windows snapshot; it does not pin the Conda executable version. [`environment.yml`](../../code/environments/environment.yml) remains the general, unpinned dependency list. These observed versions do not identify the environment that produced older outputs already in the repository. The installer’s base Python version is independent of the project environment.
 
 ## Workspace layout
 
@@ -151,23 +151,23 @@ The images below are sample outputs from the geometric and perceptual pipelines.
   <tr>
     <td width="50%" align="center">
       <strong>Ground-truth mesh (GT)</strong><br>
-      <img src="../../examples/output/renders/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
+      <img src="../../code/examples/output/renders/gt_ortho.png" width="100%" alt="Orthographic render of the ground-truth mesh">
     </td>
     <td width="50%" align="center">
       <strong>Aligned reconstructed mesh (RM)</strong><br>
-      <img src="../../examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
+      <img src="../../code/examples/output/renders/rm_aligned_ortho.png" width="100%" alt="Orthographic render of the aligned reconstructed mesh">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Geometric distance heatmap</strong><br>
-      <img src="../../examples/output/heatmaps/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
+      <img src="../../code/examples/output/heatmaps/gt_heatmap_ortho.png" width="70%" alt="Geometric distance heatmap on the ground-truth mesh">
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <strong>Perceptual comparison — view 1</strong><br>
-      <img src="../../examples/output/renders/pairs/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
+      <img src="../../code/examples/output/renders/pairs/pair_view001.png" width="100%" alt="Side-by-side perceptual comparison of GT and RM for view 1">
     </td>
   </tr>
 </table>

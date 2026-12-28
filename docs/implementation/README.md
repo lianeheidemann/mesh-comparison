@@ -13,7 +13,7 @@ O que os testes cobrem, o que falta validar e as evoluções possíveis. Os mód
 | [`test_perceptual.py`](../../code/tests/test_perceptual.py) | PSNR de imagens idênticas e máscara vazia, recorte e estatísticas | LPIPS e SSIM |
 | [`test_rendering.py`](../../code/tests/test_rendering.py) | Renderer reutilizado igual a renders avulsos; ignorado sem OpenGL offscreen | Comparação com o renderer original |
 | [`test_device.py`](../../code/tests/test_device.py) | Escolha entre CPU e CUDA, com simulações | GPU real |
-| [`test_gui_config.py`](../../code/tests/test_gui_config.py), [`test_gallery.py`](../../code/tests/test_gallery.py), [`test_outputs.py`](../../code/tests/test_outputs.py) | Configuração, progresso, galeria e leitura das saídas | Janela e visualizador 3D |
+| [`test_gui_config.py`](../../code/tests/test_gui_config.py), [`test_gallery.py`](../../code/tests/test_gallery.py), [`test_outputs.py`](../../code/tests/test_outputs.py) | Configuração, progresso, galeria, leitura das saídas e ajuste da RM à GT na pré-visualização | Janela e visualizador 3D |
 | [`test_worker.py`](../../code/tests/test_worker.py) | Pipeline geométrico em subprocesso, como na interface | Janela |
 | [`test_output_schema.py`](../../code/tests/test_output_schema.py) | Colunas dos CSVs dos dois pipelines, comparadas com `code/examples/output/metrics/` | Valores científicos |
 

@@ -2,7 +2,7 @@
 
 | Para | Consulte |
 | --- | --- |
-| Instalar, rodar e resolver problemas | [README principal](../README.md#user-content-installation) |
+| Instalar, rodar, testar e resolver problemas; entender o código | [code/README.md](../code/README.md) |
 | Ver o que é testado e o que falta validar | [Implementação e validação](implementation/README.md) |
 | Ver métricas e imagens de uma execução | [Resultados de exemplo](results/README.md) |
 | Ver as malhas de exemplo e suas licenças | [`code/data/sample/LICENSE.md`](../code/data/sample/LICENSE.md) |
@@ -37,9 +37,4 @@ A interface executa os pipelines selecionados um por vez, em processos filhos. A
 
 ## Módulos
 
-O pacote fica em `code/src/meshcomparison/`:
-
-- **`common/`**: carregamento, preparo (`prepare.py`: normalização, MSE, ICP e exportação), distâncias, renderização e escolha do dispositivo para LPIPS.
-- **`geometry/`**: métricas geométricas, heatmap e pipeline.
-- **`perceptual/`**: câmeras, LPIPS/PSNR/SSIM e pipeline multivista.
-- **`gui/`**: janela e painéis, configuração, supervisão (`runner.py`), processo filho (`worker.py`), leitura das saídas e visualizador 3D.
+O pacote fica em `code/src/meshcomparison/`. A função de cada módulo está no [layout do código](../code/README.md#user-content-layout).

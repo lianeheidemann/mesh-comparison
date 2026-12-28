@@ -9,7 +9,7 @@ Um **agent harness** é a estrutura em torno de um modelo de linguagem: instruç
 - [AGENTS.md](../../AGENTS.md): regras obrigatórias para todos os agentes. [CLAUDE.md](../../CLAUDE.md) e [CODEX.md](../../CODEX.md) só direcionam para ele.
 - [Contratos científicos](CONTRATOS-CIENTIFICOS.md): referência metodológica obrigatória (CC-01 a CC-13).
 
-O uso normal do programa é pela [interface](../../README.md#user-content-run). A API Python, o `ruff` e o `pytest` servem para desenvolvimento e testes.
+O uso normal do programa é pela interface. Como executá-la, a API Python e os testes estão em [code/README.md](../../code/README.md).
 
 ## Fluxo desejável
 

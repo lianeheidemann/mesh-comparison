@@ -15,25 +15,7 @@ Um agente deve conseguir instalar, executar, testar e reproduzir o projeto sem d
 
 ## Exemplo: Mesh Comparison
 
-Depois da [instalação](../../../README.md#user-content-installation), rode `ruff check .` e `pytest -q` na pasta `code/`. Para um smoke test de importação, use o comando do CI:
-
-```bash
-python -c "import meshcomparison.geometry.pipeline, meshcomparison.perceptual.pipeline, meshcomparison.gui.worker"
-```
-
-Para uma execução curta pela API Python, também em `code/`, use pastas diferentes, porque os dois pipelines gravam `aligned/rm_aligned.ply`:
-
-```python
-from meshcomparison.geometry.pipeline import run_pipeline as run_geometry
-from meshcomparison.perceptual.pipeline import run_pipeline as run_perceptual
-
-run_geometry("data/sample/1-monkey/gt.stl", "data/sample/1-monkey/mod.stl", "output/harness-baseline/geometry",
-             width=320, height=240)
-run_perceptual("data/sample/1-monkey/gt.stl", "data/sample/1-monkey/mod.stl", "output/harness-baseline/perceptual",
-               num_views=10, save_views=(1, 5, 10), width=320, height=240, device="cpu")
-```
-
-Esses parâmetros não são os da [interface](../../../README.md#user-content-parameters). Não compare um resumo de 10 vistas com um de 100.
+Instale o projeto e rode as verificações conforme [Install](../../../code/README.md#user-content-install) e [Tests](../../../code/README.md#user-content-tests), no `code/README.md`. O smoke test de importação é o do [workflow de CI](../../../.github/workflows/ci.yml). Para uma execução curta, use o exemplo da [API Python](../../../code/README.md#user-content-python-api); seus parâmetros não são os da [interface](../../../code/README.md#user-content-parameters), então não compare um resumo de 10 vistas com um de 100.
 
 ## Critérios de aceite
 

@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "meshcomparison"
 version = "0.1.0"
 description = "Geometric and perceptual evaluation of a reconstructed mesh against a ground-truth mesh"
+readme = "README.md"
 license = { text = "Proprietary fork; see LICENSE in the repository root" }
 requires-python = ">=3.12"
 dependencies = [

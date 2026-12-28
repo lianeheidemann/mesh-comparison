@@ -19,7 +19,7 @@ O que os testes cobrem, o que falta validar e as evoluções possíveis. Os mód
 
 O [CI](../../.github/workflows/ci.yml) roda Ruff, pytest e um teste de importação. Os pipelines são executados com configuração reduzida (320 × 240 px e 2 vistas em CPU). O CI **não** verifica valores científicos, a configuração padrão, CUDA nem a janela da interface.
 
-Para rodar as mesmas verificações localmente, use `ruff check .` e `pytest` na pasta `code/`. Última execução registrada: 28/12/2026, no Windows, com 41 testes aprovados e nenhum erro do Ruff; o CI da `main` também passou nesse dia.
+Os comandos para rodar as verificações localmente estão em [Tests](../../code/README.md#user-content-tests). Última execução registrada: 28/12/2026, no Windows, com 41 testes aprovados e nenhum erro do Ruff; o CI da `main` também passou nesse dia.
 
 ## O que falta validar
 

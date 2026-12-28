@@ -144,7 +144,7 @@ class MainWindow(QMainWindow):
         self.viewer.set_layer("heatmap", None)
         if gt is not None and rm is not None:
             self.viewer.status.setText(
-                "Preview: RM scaled and centred on the GT bounding box, for display only. "
+                "Preview: RM rotated, scaled and centred on the GT, for display only. "
                 "The evaluation aligns the meshes with ICP.")
 
     def _run(self):

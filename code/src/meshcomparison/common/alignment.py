@@ -1,6 +1,26 @@
+import itertools
+
 import numpy as np
 
-from .distances import maybe_subsample
+from .distances import maybe_subsample, symmetric_mse
+from .transforms import apply_transform_points
+
+
+def _axis_rotations():
+    """The 24 proper rotations that map each axis onto an axis, identity first."""
+    rotations = []
+    for perm in itertools.permutations(range(3)):
+        for signs in itertools.product((1.0, -1.0), repeat=3):
+            R = np.zeros((3, 3))
+            for i in range(3):
+                R[i, perm[i]] = signs[i]
+            if np.linalg.det(R) > 0:
+                rotations.append(R)
+    rotations.sort(key=lambda R: not np.array_equal(R, np.eye(3)))
+    return rotations
+
+
+AXIS_ROTATIONS = _axis_rotations()
 
 
 def to_o3d_pcd(points):
@@ -25,6 +45,27 @@ def initial_similarity_from_bboxes(src_pts, tgt_pts):
     return T
 
 
+def initial_similarity(src_pts, tgt_pts):
+    """Start for the ICP: the axis rotation whose bounding-box fit gives the lowest symmetric MSE.
+
+    The identity is kept unless another rotation lowers the MSE by more than a negligible tolerance, so
+    shapes that already match, or are symmetric, keep the start that ``initial_similarity_from_bboxes`` gives.
+    Returns ``(T, index)``, where ``index`` is the position of the chosen rotation in ``AXIS_ROTATIONS``.
+    """
+    tgt_diag = np.linalg.norm(tgt_pts.max(axis=0) - tgt_pts.min(axis=0))
+    tolerance = 1e-9 * tgt_diag ** 2
+
+    best_T, best_index, best_mse = None, 0, np.inf
+    for index, R in enumerate(AXIS_ROTATIONS):
+        R4 = np.eye(4)
+        R4[:3, :3] = R
+        T = initial_similarity_from_bboxes(src_pts @ R.T, tgt_pts) @ R4
+        mse = symmetric_mse(tgt_pts, apply_transform_points(src_pts, T))
+        if best_T is None or mse < best_mse - tolerance:
+            best_T, best_index, best_mse = T, index, mse
+    return best_T, best_index
+
+
 def similarity_icp_align(rm_vertices, gt_vertices,
                          coarse_dist=0.25,
                          fine_dist=0.05,
@@ -41,7 +82,8 @@ def similarity_icp_align(rm_vertices, gt_vertices,
     src = to_o3d_pcd(rm_pts)
     tgt = to_o3d_pcd(gt_pts)
 
-    init_T = initial_similarity_from_bboxes(rm_pts, gt_pts)
+    init_T, rotation_index = initial_similarity(rm_pts, gt_pts)
+    print(f"    Start orientation: axis rotation {rotation_index} of {len(AXIS_ROTATIONS)}")
     est = o3d.pipelines.registration.TransformationEstimationPointToPoint(with_scaling=True)
 
     coarse = o3d.pipelines.registration.registration_icp(

@@ -85,7 +85,7 @@ The window opens separately, and the prompt returns without a message. If no win
 
 Before the run, the viewer shows the RM scaled and centred on the GT, for display only. After the run, it shows the RM aligned by ICP and the heatmap; the **Results** tab shows perceptual statistics and images. Compare the CSVs with the [recorded example metrics](examples/output/metrics/); small differences, especially between CPU and GPU, are possible.
 
-Only `1-monkey` has recorded reference results. With `2-yoshi`, ICP currently shrinks the RM, so its metrics are not yet valid. `3-shiba` has no RM yet.
+Only `1-monkey` has recorded reference results. `2-yoshi` was rotated 90° relative to the GT; since [ADR-0001](../docs/harness/adr/0001-orientacao-inicial-do-icp.md) the ICP starts from the best orientation and aligns it (scale 0.1116). Results recorded before 28/12/2026 for that pair are invalid. `3-shiba` has no RM yet.
 
 ## How it works
 
@@ -96,7 +96,7 @@ The interface runs the selected pipelines one at a time: `gui/runner.py` starts 
 Code: `src/meshcomparison/geometry/`.
 
 1. Normalizes both meshes by the GT bounding-box diagonal.
-2. Runs similarity ICP (rotation, translation and uniform scale) only if the pre-alignment MSE exceeds the threshold.
+2. Runs similarity ICP (rotation, translation and uniform scale) only if the pre-alignment MSE exceeds the threshold. The ICP starts from the best of 24 quarter-turn orientations ([ADR-0001](../docs/harness/adr/0001-orientacao-inicial-do-icp.md)).
 3. Measures symmetric nearest-vertex distances and renders both meshes and the GT heatmap.
 
 | Output | Content |

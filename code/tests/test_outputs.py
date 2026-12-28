@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import trimesh
 
-from meshcomparison.gui.outputs import heatmap_range, load_run_meshes
+from meshcomparison.gui.outputs import fit_for_preview, heatmap_range, load_run_meshes
 
 
 def _write_run(out):
@@ -45,3 +45,16 @@ def test_heatmap_range_is_the_95th_percentile_of_gt_to_rm_distances():
     rm = gt.copy()
     rm.vertices = rm.vertices * 1.1  # radial offset of 0.1 for every vertex
     assert np.isclose(heatmap_range(gt, rm), 0.1, atol=2e-2)
+
+
+def test_fit_for_preview_puts_the_rm_on_the_gt_without_changing_it():
+    gt = trimesh.creation.icosphere()
+    rm = gt.copy()
+    rm.apply_scale(8.7)
+    rm.apply_translation([3.0, -1.0, 2.0])
+    original = rm.vertices.copy()
+
+    fitted = fit_for_preview(rm, gt)
+
+    assert np.allclose(fitted.vertices, gt.vertices, atol=1e-9)
+    assert np.array_equal(rm.vertices, original)  # display copy only; the input mesh is untouched

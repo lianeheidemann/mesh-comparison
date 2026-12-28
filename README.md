@@ -220,7 +220,7 @@ Try the application with the sample meshes:
 4. Keep **Geometric** and **Perceptual** enabled, and **Compute device (LPIPS)** on **Auto — prefer CUDA**.
 5. Click **Run evaluation**.
 
-The viewer shows the aligned meshes and heatmap; the **Results** tab shows perceptual statistics and images. Compare the generated CSVs with the [recorded example metrics](code/examples/output/metrics/). Small numerical differences, especially between CPU and GPU runs, are possible.
+Before the run, the viewer shows the RM scaled and centred on the GT, for display only. After the run, it shows the RM as aligned by ICP and the heatmap; the **Results** tab shows perceptual statistics and images. Compare the generated CSVs with the [recorded example metrics](code/examples/output/metrics/). Small numerical differences, especially between CPU and GPU runs, are possible.
 
 ## Pipelines
 

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 
 from ..common.io import load_mesh
 from .config import RunConfig, validate
-from .outputs import load_run_meshes
+from .outputs import fit_for_preview, load_run_meshes
 from .panels import DevicePanel, MeshesPanel, ParametersPanel, PipelinesPanel
 from .results_view import ResultsView
 from .runner import PipelineRunner
@@ -28,6 +28,7 @@ class MainWindow(QMainWindow):
         self.runner.finished.connect(self._on_finished)
 
         self._last_cfg = None
+        self._preview_meshes = {}  # input meshes selected for the preview, by layer
 
         self.viewer = MeshViewer()
         self.results = ResultsView()
@@ -121,17 +122,30 @@ class MainWindow(QMainWindow):
 
     def _preview(self, which):
         path = self.meshes_panel.path(which)
-        if not path or not os.path.isfile(path) or path.lower().endswith(".fbx"):
-            self.viewer.set_layer(which, None)
-            return
-        try:
-            QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
-            self.viewer.set_layer(which, load_mesh(path))
-            self.tabs.setCurrentWidget(self.viewer)
-        except Exception as exc:
-            QMessageBox.warning(self, "Could not load mesh", str(exc))
-        finally:
-            QApplication.restoreOverrideCursor()
+        self._preview_meshes.pop(which, None)
+        if path and os.path.isfile(path) and not path.lower().endswith(".fbx"):
+            try:
+                QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
+                self._preview_meshes[which] = load_mesh(path)
+                self.tabs.setCurrentWidget(self.viewer)
+            except Exception as exc:
+                QMessageBox.warning(self, "Could not load mesh", str(exc))
+            finally:
+                QApplication.restoreOverrideCursor()
+        self._show_preview()
+
+    def _show_preview(self):
+        """Show the selected inputs; with both, the RM is fitted to the GT bounding box (display only)."""
+        gt, rm = self._preview_meshes.get("gt"), self._preview_meshes.get("rm")
+        if gt is not None and rm is not None:
+            rm = fit_for_preview(rm, gt)
+        self.viewer.set_layer("gt", gt)
+        self.viewer.set_layer("rm", rm)
+        self.viewer.set_layer("heatmap", None)
+        if gt is not None and rm is not None:
+            self.viewer.status.setText(
+                "Preview: RM scaled and centred on the GT bounding box, for display only. "
+                "The evaluation aligns the meshes with ICP.")
 
     def _run(self):
         cfg = self._config()

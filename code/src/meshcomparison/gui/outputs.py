@@ -5,7 +5,9 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
+import trimesh
 
+from ..common.alignment import initial_similarity_from_bboxes
 from ..common.distances import nn_distances
 from ..common.io import load_mesh
 from ..geometry.heatmap import ROBUST_PERCENTILE
@@ -33,6 +35,14 @@ def heatmap_range(gt, rm_aligned):
     writes only the coloured mesh): the robust percentile of the GT-vertex to aligned-RM distances."""
     distances, _ = nn_distances(gt.vertices, rm_aligned.vertices)
     return float(np.nanpercentile(distances, ROBUST_PERCENTILE))
+
+
+def fit_for_preview(rm, gt):
+    """Copy of ``rm`` scaled and moved onto ``gt`` for the preview only, with the same bounding-box fit
+    that starts the ICP. It does not change the input files or anything the pipelines compute."""
+    T = initial_similarity_from_bboxes(np.asarray(rm.vertices), np.asarray(gt.vertices))
+    vertices = np.asarray(rm.vertices) * T[0, 0] + T[:3, 3]
+    return trimesh.Trimesh(vertices=vertices, faces=rm.faces, process=False)
 
 
 def load_run_meshes(gt_path, out_dir, with_heatmap):

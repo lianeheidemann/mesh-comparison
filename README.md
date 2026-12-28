@@ -133,7 +133,7 @@ Values in the original GT mesh units; lower is better.
 | Matplotlib / imageio | 3.11.2 / 2.38.1 | Heatmaps and image output |
 | pandas | 3.0.6 | Metrics and CSV reports |
 
-Versions come from the [Windows CUDA snapshot](code/environments/requirements-windows-cu128.txt); the [Conda environment](code/environments/environment.yml) pins only PyTorch, torchvision and LPIPS.
+Versions come from the [Windows CUDA snapshot](code/environments/requirements-windows-cu128.txt). The [Conda environment](code/environments/environment.yml) pins only `torch==2.15.0`, `torchvision==0.29.2` and `lpips==0.1.4`, because torch 2.16 cannot load the LPIPS weights.
 
 ## Workspace layout
 
@@ -146,7 +146,7 @@ mesh-comparison/
 │   │   ├── perceptual/        # Multi-view perceptual evaluation
 │   │   └── gui/               # Desktop interface and pipeline execution
 │   ├── tests/                 # Automated tests
-│   ├── data/sample/           # Sample GT and RM meshes
+│   ├── data/sample/           # Sample GT/RM pairs (1-monkey, 2-yoshi, 3-shiba) and their licenses
 │   ├── examples/output/       # Versioned example results
 │   ├── environments/          # Conda and Windows CUDA dependency files
 │   └── pyproject.toml
@@ -222,6 +222,8 @@ Try the application with the sample meshes:
 
 Before the run, the viewer shows the RM scaled and centred on the GT, for display only. After the run, it shows the RM as aligned by ICP and the heatmap; the **Results** tab shows perceptual statistics and images. Compare the generated CSVs with the [recorded example metrics](code/examples/output/metrics/). Small numerical differences, especially between CPU and GPU runs, are possible.
 
+Only `1-monkey` has recorded reference results. The `2-yoshi` and `3-shiba` pairs and their licenses are described in [code/data/sample/LICENSE.md](code/data/sample/LICENSE.md). With `2-yoshi`, ICP currently shrinks the RM, so the metrics for that pair are not yet valid.
+
 ## Pipelines
 
 Output paths are relative to the selected output folder. Definitions and formulas are in the [scientific contracts](docs/harness/CONTRATOS-CIENTIFICOS.md) (in Portuguese).
@@ -271,6 +273,7 @@ The interface uses fixed values, defined in `RunConfig` (`code/src/meshcompariso
 
 - STL files do not store physical units; distances use the units of the GT mesh.
 - Distances are measured between vertices, not surfaces, so vertex density affects the results.
+- Similarity ICP can fail when the meshes differ greatly in size and density. In `2-yoshi` (5.9 million RM vertices versus 49 thousand in the GT), it shrinks the RM to a scale of 0.0034. Changing the ICP requires approval (CC-04).
 - Systematic validation on controlled meshes is still pending; see the [validation plan](docs/implementation/README.md).
 
 ## Development
@@ -290,7 +293,8 @@ Coding agents such as Codex and Claude Code must follow [AGENTS.md](AGENTS.md), 
 
 ## Troubleshooting
 
-<details><summary></summary>
+<details><summary>Common problems</summary>
+
 - **`EnvironmentFileNotFound` or `does not appear to be a Python project`**: the prompt is not in the `code` folder. Run `cd /d <path to mesh-comparison>\code` and try again.
 - **`No module named 'meshcomparison'` after updating the repository**: the project moved to the `code` folder. Enter that folder and run `python -m pip install -e . --no-deps` again.
 - **`prefix already exists`**: the `meshEval` environment already exists. Skip `conda env create` and continue with `conda activate meshEval`.
@@ -298,7 +302,9 @@ Coding agents such as Codex and Claude Code must follow [AGENTS.md](AGENTS.md), 
 - **`No module named 'PySide6'`**: run `python -m pip install PySide6 pyvista pyvistaqt`.
 - **`pyrender` fails to create an offscreen context**: a working offscreen OpenGL setup is required. On headless Linux, install `libegl1 libgl1 libglu1-mesa libosmesa6` and set `PYOPENGL_PLATFORM=egl` (as the CI does).
 - **CUDA not available**: expected on CPU-only installs; LPIPS then runs on CPU, just slower. To check, run `python -c "import torch; print(torch.cuda.is_available())"`. GPU use requires a CUDA-enabled PyTorch build (see the alternative in [Installation](#user-content-installation) or the [PyTorch selector](https://pytorch.org/get-started/locally/)) and a compatible NVIDIA driver. Only LPIPS uses this setting; the geometric pipeline does not.
+- **`Weights only load failed` when computing LPIPS**: the installed torch is 2.16 or newer. Run `python -m pip install torch==2.15.0 torchvision==0.29.2`.
 - **`.fbx` files are not supported**: convert them to STL, OBJ or PLY first.
+
 </details>
 
 ## Interface

@@ -19,7 +19,7 @@ O que os testes cobrem, o que falta validar e as evoluções possíveis. Os mód
 
 O [CI](../../.github/workflows/ci.yml) roda Ruff, pytest e um teste de importação. Os pipelines são executados com configuração reduzida (320 × 240 px e 2 vistas em CPU). O CI **não** verifica valores científicos, a configuração padrão, CUDA nem a janela da interface.
 
-Para rodar as mesmas verificações localmente, use `ruff check .` e `pytest` na pasta `code/`. Última execução registrada: 21/12/2026, no Windows, com 40 testes aprovados e nenhum erro do Ruff.
+Para rodar as mesmas verificações localmente, use `ruff check .` e `pytest` na pasta `code/`. Última execução registrada: 28/12/2026, no Windows, com 41 testes aprovados e nenhum erro do Ruff; o CI da `main` também passou nesse dia.
 
 ## O que falta validar
 
@@ -29,6 +29,7 @@ Para rodar as mesmas verificações localmente, use `ruff check .` e `pytest` na
 | Translação e rotação conhecidas | MSE antes e depois do ICP e transformação coerentes | Alta |
 | Escala uniforme | Diferença de tamanho distinguível do efeito do ICP com escala | Alta |
 | Densidades de vértices diferentes | Viés das distâncias entre vértices | Alta |
+| Tamanhos e densidades muito diferentes (par `2-yoshi`) | ICP converge sem encolher a RM | Alta |
 | Buracos e superfícies incompletas | Robustez e localização dos erros | Alta |
 | Deformação localizada | Heatmap e métricas coerentes com a região alterada | Alta |
 | Renderização offscreen | PNGs consistentes com câmeras e parâmetros | Alta |

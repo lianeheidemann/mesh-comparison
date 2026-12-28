@@ -133,7 +133,7 @@ Values in the original GT mesh units; lower is better.
 | Matplotlib / imageio | 3.11.2 / 2.38.1 | Heatmaps and image output |
 | pandas | 3.0.6 | Metrics and CSV reports |
 
-Versions come from the [Windows CUDA snapshot](code/environments/requirements-windows-cu128.txt); the [Conda environment](code/environments/environment.yml) does not pin them.
+Versions come from the [Windows CUDA snapshot](code/environments/requirements-windows-cu128.txt); the [Conda environment](code/environments/environment.yml) pins only PyTorch, torchvision and LPIPS.
 
 ## Workspace layout
 

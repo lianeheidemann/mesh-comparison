@@ -135,16 +135,22 @@ class MainWindow(QMainWindow):
         self._show_preview()
 
     def _show_preview(self):
-        """Show the selected inputs; with both, the RM is fitted to the GT bounding box (display only)."""
+        """Show the selected inputs; with both, the RM is rotated, scaled and centred on the GT (display only)."""
         gt, rm = self._preview_meshes.get("gt"), self._preview_meshes.get("rm")
         if gt is not None and rm is not None:
-            rm = fit_for_preview(rm, gt)
+            self.viewer.status.setText("Fitting the RM to the GT for the preview...")
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            QApplication.processEvents()
+            try:
+                rm = fit_for_preview(rm, gt)
+            finally:
+                QApplication.restoreOverrideCursor()
         self.viewer.set_layer("gt", gt)
         self.viewer.set_layer("rm", rm)
         self.viewer.set_layer("heatmap", None)
         if gt is not None and rm is not None:
             self.viewer.status.setText(
-                "Preview: RM scaled and centred on the GT bounding box, for display only. "
+                "Preview: RM rotated, scaled and centred on the GT, for display only. "
                 "The evaluation aligns the meshes with ICP.")
 
     def _run(self):

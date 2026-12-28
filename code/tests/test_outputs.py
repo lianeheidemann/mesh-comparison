@@ -1,7 +1,9 @@
 import numpy as np
 import pandas as pd
 import trimesh
+from scipy.spatial.transform import Rotation
 
+from meshcomparison.common.distances import symmetric_mse
 from meshcomparison.gui.outputs import fit_for_preview, heatmap_range, load_run_meshes
 
 
@@ -58,3 +60,17 @@ def test_fit_for_preview_puts_the_rm_on_the_gt_without_changing_it():
 
     assert np.allclose(fitted.vertices, gt.vertices, atol=1e-9)
     assert np.array_equal(rm.vertices, original)  # display copy only; the input mesh is untouched
+
+
+def test_fit_for_preview_also_undoes_an_arbitrary_rotation():
+    gt = trimesh.creation.icosphere(subdivisions=2)
+    gt.vertices = gt.vertices * np.array([1.0, 1.4, 2.0])  # asymmetric, so the rotation is detectable
+    turn = Rotation.from_rotvec([0.3, -1.1, 0.7]).as_matrix()
+    rm = trimesh.Trimesh(vertices=(gt.vertices @ turn.T) * 8.7 + np.array([3.0, -1.0, 2.0]),
+                         faces=gt.faces, process=False)
+
+    fitted = fit_for_preview(rm, gt)
+
+    # Compared as shapes, not vertex by vertex: the icosphere has symmetries that map it onto itself.
+    assert symmetric_mse(fitted.vertices, gt.vertices) < 1e-6
+    assert symmetric_mse(rm.vertices, gt.vertices) > 1.0  # without the fit the shapes are far apart

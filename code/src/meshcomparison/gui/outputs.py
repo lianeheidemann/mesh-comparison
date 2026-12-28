@@ -7,9 +7,10 @@ import numpy as np
 import pandas as pd
 import trimesh
 
-from ..common.alignment import initial_similarity_from_bboxes
-from ..common.distances import nn_distances
+from ..common.alignment import initial_similarity
+from ..common.distances import maybe_subsample, nn_distances
 from ..common.io import load_mesh
+from ..common.transforms import apply_transform_points
 from ..geometry.heatmap import ROBUST_PERCENTILE
 
 
@@ -37,12 +38,17 @@ def heatmap_range(gt, rm_aligned):
     return float(np.nanpercentile(distances, ROBUST_PERCENTILE))
 
 
+PREVIEW_POINTS = 5000  # subsample used to choose the preview fit, so the window stays responsive
+
+
 def fit_for_preview(rm, gt):
-    """Copy of ``rm`` scaled and moved onto ``gt`` for the preview only, with the same bounding-box fit
-    that starts the ICP. It does not change the input files or anything the pipelines compute."""
-    T = initial_similarity_from_bboxes(np.asarray(rm.vertices), np.asarray(gt.vertices))
-    vertices = np.asarray(rm.vertices) * T[0, 0] + T[:3, 3]
-    return trimesh.Trimesh(vertices=vertices, faces=rm.faces, process=False)
+    """Copy of ``rm`` rotated, scaled and moved onto ``gt`` for the preview only, with the same start the ICP uses.
+    It does not change the input files or anything the pipelines compute."""
+    rm_vertices = np.asarray(rm.vertices)
+    gt_vertices = np.asarray(gt.vertices)
+    T, _ = initial_similarity(maybe_subsample(rm_vertices, PREVIEW_POINTS, seed=1),
+                              maybe_subsample(gt_vertices, PREVIEW_POINTS, seed=2))
+    return trimesh.Trimesh(vertices=apply_transform_points(rm_vertices, T), faces=rm.faces, process=False)
 
 
 def load_run_meshes(gt_path, out_dir, with_heatmap):

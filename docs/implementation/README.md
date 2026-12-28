@@ -7,7 +7,7 @@ O que os testes cobrem, o que falta validar e as evoluções possíveis. Os mód
 | Teste | Cobre | Não cobre |
 | --- | --- | --- |
 | [`test_geometry.py`](../../code/tests/test_geometry.py) | Métricas de nuvens idênticas e com um ponto deslocado | Malhas completas |
-| [`test_common.py`](../../code/tests/test_common.py) | MSE, subamostragem e transformação por caixa delimitadora | Convergência do ICP |
+| [`test_common.py`](../../code/tests/test_common.py) | MSE, subamostragem, transformação por caixa delimitadora, escolha da orientação inicial e ICP em nuvens com rotações arbitrárias | Convergência do ICP em casos gerais |
 | [`test_prepare.py`](../../code/tests/test_prepare.py) | Gatilho do ICP, exportação na escala de entrada e colunas da transformação | Geometrias variadas |
 | [`test_heatmap.py`](../../code/tests/test_heatmap.py) | Escala no percentil 95 | Imagem renderizada |
 | [`test_perceptual.py`](../../code/tests/test_perceptual.py) | PSNR de imagens idênticas e máscara vazia, recorte e estatísticas | LPIPS e SSIM |
@@ -19,7 +19,7 @@ O que os testes cobrem, o que falta validar e as evoluções possíveis. Os mód
 
 O [CI](../../.github/workflows/ci.yml) roda Ruff, pytest e um teste de importação. Os pipelines são executados com configuração reduzida (320 × 240 px e 2 vistas em CPU). O CI **não** verifica valores científicos, a configuração padrão, CUDA nem a janela da interface.
 
-Os comandos para rodar as verificações localmente estão em [Tests](../../code/README.md#user-content-tests). Última execução registrada: 28/12/2026, no Windows, com 41 testes aprovados e nenhum erro do Ruff; o CI da `main` também passou nesse dia.
+Os comandos para rodar as verificações localmente estão em [Tests](../../code/README.md#user-content-tests). Última execução registrada: 28/12/2026, no Windows, com 51 testes aprovados e nenhum erro do Ruff; o CI da `main` também passou nesse dia.
 
 ## O que falta validar
 
@@ -29,7 +29,7 @@ Os comandos para rodar as verificações localmente estão em [Tests](../../code
 | Translação e rotação conhecidas | MSE antes e depois do ICP e transformação coerentes | Alta |
 | Escala uniforme | Diferença de tamanho distinguível do efeito do ICP com escala | Alta |
 | Densidades de vértices diferentes | Viés das distâncias entre vértices | Alta |
-| Tamanhos e densidades muito diferentes (par `2-yoshi`) | ICP converge sem encolher a RM | Alta |
+| Espelhamento, simetrias, malhas parciais e tamanhos muito diferentes (além dos pares testados) | ICP converge sem encolher a RM ([ADR-0001](../harness/adr/0001-orientacao-inicial-do-icp.md)) | Alta |
 | Buracos e superfícies incompletas | Robustez e localização dos erros | Alta |
 | Deformação localizada | Heatmap e métricas coerentes com a região alterada | Alta |
 | Renderização offscreen | PNGs consistentes com câmeras e parâmetros | Alta |

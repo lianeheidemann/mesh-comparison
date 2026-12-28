@@ -49,7 +49,7 @@ Auditoria de arquivos e configurações feita em 18/10/2026 e atualizada em 19/1
 1. Registrar uma execução de referência do código original e do atual: commits, hashes das malhas, parâmetros, dependências e resultados. No atual, usar a interface.
 2. Comparar métricas e renderizações das duas versões com as mesmas entradas e parâmetros.
 3. Ampliar os testes com os cenários T-01 a T-10 dos [contratos](CONTRATOS-CIENTIFICOS.md).
-4. Testar o ICP com orientações fora dos giros de 90° e com casos sintéticos de simetria, e refazer os resultados de pares cujo ICP mudou (ADR-0001).
+4. Testar a busca de orientação com espelhamento, malhas parciais e casos de simetria, e refazer os resultados de pares cujo ICP mudou (ADR-0001).
 5. Registrar decisões em ADRs, ativar a proteção da `main` e testá-la com uma falha proposital no CI.
 6. Executar e registrar um ciclo supervisionado de agente, com testes e relatório de revisão.
 

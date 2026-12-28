@@ -152,7 +152,7 @@ Installation, running, a walkthrough with the sample meshes, how the pipelines w
 
 - STL files do not store physical units; distances use the units of the GT mesh.
 - Distances are measured between vertices, not surfaces, so vertex density affects the results.
-- Similarity ICP starts from the best of 24 quarter-turn orientations, and can still converge to a poor local minimum when the start is far from the answer. Changes to it require approval (CC-04; see [ADR-0001](docs/harness/adr/0001-orientacao-inicial-do-icp.md)).
+- Similarity ICP starts from the best of 624 candidate orientations over all rotations, and can still converge to a poor local minimum when the start is far from the answer. Changes to it require approval (CC-04; see [ADR-0001](docs/harness/adr/0001-orientacao-inicial-do-icp.md)).
 - Systematic validation on controlled meshes is still pending; see the [validation plan](docs/implementation/README.md).
 
 ## Agent Harness for Scientific Integrity

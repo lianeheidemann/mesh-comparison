@@ -45,25 +45,75 @@ def initial_similarity_from_bboxes(src_pts, tgt_pts):
     return T
 
 
+SCREEN_ROTATIONS = 600      # spread over all of SO(3), besides the 24 axis rotations
+SCREEN_POINTS = 1000        # points per mesh used to rank every candidate
+REFINE_CANDIDATES = 20      # best screened candidates that get a short ICP
+REFINE_POINTS = 3000        # points per mesh used by the short ICP runs
+REFINE_TOLERANCE = 0.01     # the identity start is kept if its refined MSE is within 1% of the best
+
+
+def _spread_rotations(n):
+    """``n`` rotations spread over SO(3) by the super-Fibonacci sequence (deterministic, no random draws)."""
+    from scipy.spatial.transform import Rotation
+
+    s = np.arange(n) + 0.5
+    r, R = np.sqrt(s / n), np.sqrt(1.0 - s / n)
+    a = 2.0 * np.pi * s / np.sqrt(2.0)
+    b = 2.0 * np.pi * s / 1.533751168755204288118041
+    quaternions = np.stack([r * np.sin(a), r * np.cos(a), R * np.sin(b), R * np.cos(b)], axis=1)
+    return Rotation.from_quat(quaternions).as_matrix()
+
+
+def _candidate_transform(src_pts, tgt_pts, R):
+    R4 = np.eye(4)
+    R4[:3, :3] = R
+    return initial_similarity_from_bboxes(src_pts @ R.T, tgt_pts) @ R4
+
+
 def initial_similarity(src_pts, tgt_pts):
-    """Start for the ICP: the axis rotation whose bounding-box fit gives the lowest symmetric MSE.
+    """Start for the ICP, searched over any rotation of the RM.
 
-    The identity is kept unless another rotation lowers the MSE by more than a negligible tolerance, so
-    shapes that already match, or are symmetric, keep the start that ``initial_similarity_from_bboxes`` gives.
-    Returns ``(T, index)``, where ``index`` is the position of the chosen rotation in ``AXIS_ROTATIONS``.
+    1. Screening: every candidate rotation (24 axis turns + ``SCREEN_ROTATIONS`` spread ones) gets the
+       bounding-box fit and its symmetric MSE on ``SCREEN_POINTS`` points.
+    2. Refinement: the best ``REFINE_CANDIDATES`` plus the identity get a short similarity ICP on
+       ``REFINE_POINTS`` points; the lowest refined MSE wins.
+    3. If the identity start is within ``REFINE_TOLERANCE`` of that winner, the identity start
+       (``initial_similarity_from_bboxes``) is returned, so shapes that already fit keep today's start.
+
+    Returns ``(T, index)``: ``index`` is the candidate chosen (0 = identity) and ``T`` the start to give the ICP.
     """
-    tgt_diag = np.linalg.norm(tgt_pts.max(axis=0) - tgt_pts.min(axis=0))
-    tolerance = 1e-9 * tgt_diag ** 2
+    import open3d as o3d
 
-    best_T, best_index, best_mse = None, 0, np.inf
-    for index, R in enumerate(AXIS_ROTATIONS):
-        R4 = np.eye(4)
-        R4[:3, :3] = R
-        T = initial_similarity_from_bboxes(src_pts @ R.T, tgt_pts) @ R4
-        mse = symmetric_mse(tgt_pts, apply_transform_points(src_pts, T))
-        if best_T is None or mse < best_mse - tolerance:
-            best_T, best_index, best_mse = T, index, mse
-    return best_T, best_index
+    rotations = AXIS_ROTATIONS + list(_spread_rotations(SCREEN_ROTATIONS))
+
+    sscr = maybe_subsample(src_pts, SCREEN_POINTS, seed=1)
+    tscr = maybe_subsample(tgt_pts, SCREEN_POINTS, seed=2)
+    screened = []
+    for index, R in enumerate(rotations):
+        T = _candidate_transform(sscr, tscr, R)
+        screened.append((symmetric_mse(tscr, apply_transform_points(sscr, T)), index))
+    screened.sort()
+    shortlist = [0] + [index for _, index in screened[:REFINE_CANDIDATES] if index != 0]
+
+    src = maybe_subsample(src_pts, REFINE_POINTS, seed=1)
+    tgt = maybe_subsample(tgt_pts, REFINE_POINTS, seed=2)
+    est = o3d.pipelines.registration.TransformationEstimationPointToPoint(with_scaling=True)
+    criteria = o3d.pipelines.registration.ICPConvergenceCriteria(max_iteration=30)
+    s_pcd, t_pcd = to_o3d_pcd(src), to_o3d_pcd(tgt)
+
+    refined = {}
+    for index in shortlist:
+        start = _candidate_transform(src, tgt, rotations[index])
+        coarse = o3d.pipelines.registration.registration_icp(s_pcd, t_pcd, 0.25, start, est, criteria)
+        fine = o3d.pipelines.registration.registration_icp(s_pcd, t_pcd, 0.05, coarse.transformation, est, criteria)
+        refined[index] = (symmetric_mse(tgt, apply_transform_points(src, fine.transformation)), fine.transformation)
+
+    best_index = min(refined, key=lambda i: refined[i][0])
+    best_mse = refined[best_index][0]
+    tgt_diag = np.linalg.norm(tgt_pts.max(axis=0) - tgt_pts.min(axis=0))
+    if refined[0][0] <= best_mse * (1.0 + REFINE_TOLERANCE) + 1e-9 * tgt_diag ** 2:
+        return initial_similarity_from_bboxes(src_pts, tgt_pts), 0
+    return refined[best_index][1], best_index
 
 
 def similarity_icp_align(rm_vertices, gt_vertices,
@@ -82,8 +132,8 @@ def similarity_icp_align(rm_vertices, gt_vertices,
     src = to_o3d_pcd(rm_pts)
     tgt = to_o3d_pcd(gt_pts)
 
-    init_T, rotation_index = initial_similarity(rm_pts, gt_pts)
-    print(f"    Start orientation: axis rotation {rotation_index} of {len(AXIS_ROTATIONS)}")
+    init_T, start_index = initial_similarity(rm_pts, gt_pts)
+    print(f"    Start: candidate {start_index} of {len(AXIS_ROTATIONS) + SCREEN_ROTATIONS} (0 = identity)")
     est = o3d.pipelines.registration.TransformationEstimationPointToPoint(with_scaling=True)
 
     coarse = o3d.pipelines.registration.registration_icp(

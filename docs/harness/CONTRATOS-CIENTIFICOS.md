@@ -81,7 +81,7 @@ A implementação usa `scipy.spatial.cKDTree`, consulta do vizinho mais próximo
 - Executar ICP **somente se** `pre_alignment_mse_normalized > 1e-4` (limiar padrão). Na igualdade, não executar.
 - Fonte = RM; destino = GT.
 - Transformação de similaridade ponto-a-ponto no Open3D: **rotação, translação e escala uniforme** (`TransformationEstimationPointToPoint(with_scaling=True)`).
-- Inicialização por centros médios dos pontos e razão das diagonais das caixas da RM e GT amostradas. **Desde 28/12/2026 (ADR-0001):** antes, escolhe a melhor entre 24 rotações de quarto de volta, pelo MSE simétrico após o ajuste por caixas; a identidade só é trocada se a melhora passar de `1e-9 × diagonal²`. Antes dessa data, a inicialização era só a identidade.
+- Inicialização por centros médios dos pontos e razão das diagonais das caixas da RM e GT amostradas. **Desde 28/12/2026 (ADR-0001):** escolhe a melhor de 624 rotações (24 de quarto de volta e 600 espalhadas em SO(3)), por triagem pelo MSE simétrico do ajuste por caixas e refinamento curto com ICP; a identidade só é trocada se a melhora passar de 1%. Antes dessa data, a inicialização era só a identidade.
 - Subamostragem máxima: `50.000` pontos de cada lado; seeds `1` (RM) e `2` (GT), caso excedam o limite.
 - ICP grosseiro: correspondência máxima normalizada `0.25`; ICP fino: `0.05`; até `100` iterações em cada etapa.
 - Se não executar, manter RM e transformação identidade; se executar, aplicar matriz de similaridade à RM normalizada.

@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
 
 from meshcomparison.common.alignment import (
     AXIS_ROTATIONS,
@@ -35,9 +36,17 @@ def test_bbox_similarity_aligns_scaled_shifted_cloud(cloud):
 
 
 def _anisotropic_cloud():
-    """Random points stretched on each axis, so that no 90-degree rotation maps the cloud onto itself."""
+    """Random points stretched on each axis, so that no rotation maps the cloud onto itself."""
     rng = np.random.default_rng(3)
     return rng.random((300, 3)) * np.array([1.0, 2.0, 3.0])
+
+
+def _rotated(points, rotvec, scale, shift):
+    R = Rotation.from_rotvec(rotvec).as_matrix()
+    return (points @ R.T) * scale + shift
+
+
+ARBITRARY_ROTATIONS = [np.array([0.3, -1.1, 0.7]), np.array([2.0, 0.4, -0.9]), np.array([-1.4, 1.9, 0.2])]
 
 
 def test_axis_rotations_are_the_24_proper_quarter_turns():
@@ -54,23 +63,30 @@ def test_initial_similarity_keeps_identity_for_matching_shapes(cloud):
     assert np.allclose(T, initial_similarity_from_bboxes(cloud.copy(), cloud))
 
 
-def test_initial_similarity_finds_the_quarter_turn_that_matches():
+@pytest.mark.parametrize("rotvec", ARBITRARY_ROTATIONS)
+def test_initial_similarity_finds_an_arbitrary_rotation(rotvec):
     gt = _anisotropic_cloud()
-    turn = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # 90 degrees about Z
-    rm = (gt @ turn.T) * 2.0 + np.array([0.5, -0.2, 1.0])
+    rm = _rotated(gt, rotvec, 2.0, np.array([0.5, -0.2, 1.0]))
 
     T, index = initial_similarity(rm, gt)
     assert index != 0
-    back = apply_transform_points(rm, T)
-    assert symmetric_mse(back, gt) < 1e-12
+    assert symmetric_mse(apply_transform_points(rm, T), gt) < 1e-4  # the start is already close
 
 
-def test_icp_aligns_a_quarter_turned_and_scaled_cloud():
+@pytest.mark.parametrize("rotvec", ARBITRARY_ROTATIONS)
+def test_icp_aligns_an_arbitrarily_rotated_and_scaled_cloud(rotvec):
     gt = _anisotropic_cloud()
-    turn = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
-    rm = (gt @ turn.T) * 0.5 + np.array([2.0, 0.0, -1.0])
+    rm = _rotated(gt, rotvec, 0.5, np.array([2.0, 0.0, -1.0]))
 
     T, _, _ = similarity_icp_align(rm, gt)
-    aligned = apply_transform_points(rm, T)
-    assert symmetric_mse(aligned, gt) < 1e-6
+    assert symmetric_mse(apply_transform_points(rm, T), gt) < 1e-6
     assert np.isclose(np.cbrt(np.linalg.det(T[:3, :3])), 2.0, rtol=1e-3)
+
+
+def test_initial_similarity_is_deterministic():
+    gt = _anisotropic_cloud()
+    rm = _rotated(gt, ARBITRARY_ROTATIONS[0], 2.0, np.zeros(3))
+    T1, index1 = initial_similarity(rm, gt)
+    T2, index2 = initial_similarity(rm, gt)
+    assert index1 == index2
+    assert np.array_equal(T1, T2)

@@ -30,7 +30,7 @@ Auditoria de arquivos e configurações feita em 18/10/2026 e atualizada em 19/1
 | Documentação e arquitetura | ✅ | [Índice da documentação](../README.md) |
 | Instruções para agentes | ✅ | [AGENTS.md](../../AGENTS.md); falta verificar a aplicação em tarefas reais |
 | Pipelines e interface | ✅ | [Geométrico](../../code/src/meshcomparison/geometry/pipeline.py), [perceptual](../../code/src/meshcomparison/perceptual/pipeline.py) e [interface](../../code/src/meshcomparison/gui/); falta documentar um teste da janela |
-| Ambiente Conda | ✅ | [environment.yml](../../code/environments/environment.yml), sem versões fixas; falta registrar uma instalação limpa |
+| Ambiente Conda | ✅ | [environment.yml](../../code/environments/environment.yml), só PyTorch, torchvision e LPIPS têm versão fixa; falta registrar uma instalação limpa |
 | Versões registradas | 🟡 | [environment-lock.yml](../../code/environments/environment-lock.yml): Windows, CPU, anterior à interface. [requirements-windows-cu128.txt](../../code/environments/requirements-windows-cu128.txt): Windows, CUDA 12.8, com a interface. Nenhum serve para Linux ou macOS |
 | Lint e CI | ✅ | [Workflow](../../.github/workflows/ci.yml) em pull requests e na `main` |
 | Testes | 🟡 | Aprovados localmente em 21/12/2026; faltam os cenários científicos ([detalhes](../implementation/README.md)) |

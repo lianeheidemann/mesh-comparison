@@ -5,7 +5,7 @@
 | Instalar, rodar, testar e resolver problemas; entender o código | [code/README.md](../code/README.md) |
 | Ver o que é testado e o que falta validar | [Implementação e validação](implementation/README.md) |
 | Ver métricas e imagens de uma execução | [Resultados de exemplo](results/README.md) |
-| Ver as malhas de exemplo e suas licenças | [`code/data/LICENSE.md`](../code/data/LICENSE.md) |
+| Ver as malhas de exemplo e suas licenças | [`LICENSE.md` das amostras](../code/data/01-01-2027-claude-opus-5_6/LICENSE.md) |
 | Conferir definições e fórmulas | [Contratos científicos](harness/CONTRATOS-CIENTIFICOS.md) |
 | Trabalhar com agentes de código | [AGENTS.md](../AGENTS.md), [Agent Harness](harness/README.md) e [referências](harness/REFERENCIAS.md) |
 | Estudar conceitos de avaliação de malhas 3D, fontes e chamadas de publicação | Repositório privado [`mesh-comparison-article`](https://github.com/lianeheidemann/mesh-comparison-article) ([avaliação geométrica](https://github.com/lianeheidemann/mesh-comparison-article/tree/main/avaliacao-geometrica)) |

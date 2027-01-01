@@ -31,7 +31,7 @@ Escalation conditions:
 
 Regras em texto **não são** sandbox nem controle de acesso. Para controles críticos, use permissões, isolamento e revisão. Hooks ajudam, mas não devem ser o único bloqueio.
 
-**No Mesh Comparison:** mantenha intactos `code/data/sample/` e os resultados de referência em `code/examples/output/`.
+**No Mesh Comparison:** mantenha intactos `code/data/` e os resultados de referência em `code/examples/output/`.
 
 ## Critérios de aceite
 

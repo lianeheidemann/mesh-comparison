@@ -26,7 +26,7 @@ code/
 │   ├── perceptual/    # Cameras, LPIPS/PSNR/SSIM and the multi-view pipeline
 │   └── gui/           # Window and panels, RunConfig, runner.py (supervision), worker.py (child process), outputs, 3D viewer
 ├── tests/             # pytest suite
-├── data/              # Samples in 01-01-2027-claude-opus-5_6/: 1-monkey-test, 2-shiba, 3-bust, 5-dinossauro, LICENSE.md
+├── data/              # Samples in 01-01-2027-claude-opus-5_6/: 1-monkey-test, 2-shiba, 3-bust, 4-dinossauro, LICENSE.md
 ├── examples/output/   # Recorded example results, used by the tests
 ├── environments/      # Conda environment and Windows CUDA snapshot
 └── pyproject.toml
@@ -85,7 +85,7 @@ The window opens separately, and the prompt returns without a message. If no win
 
 Before the run, the viewer shows the RM scaled and centred on the GT, for display only. After the run, it shows the RM aligned by ICP and the heatmap; the **Results** tab shows perceptual statistics and images. Compare the CSVs with the [recorded example metrics](examples/output/metrics/); small differences, especially between CPU and GPU, are possible.
 
-Only `1-monkey-test` has recorded reference results. `2-shiba`, `3-bust` and `5-dinossauro` each have a GT, a reconstructed mesh (`mod-*.stl`, made with Claude Opus 5.6) and a reference image.
+Only `1-monkey-test` has recorded reference results. `2-shiba`, `3-bust` and `4-dinossauro` each have a GT, a reconstructed mesh (`mod-*.stl`, made with Claude Opus 5.6) and a reference image.
 
 ## How it works
 

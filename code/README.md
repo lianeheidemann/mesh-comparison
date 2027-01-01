@@ -26,7 +26,7 @@ code/
 │   ├── perceptual/    # Cameras, LPIPS/PSNR/SSIM and the multi-view pipeline
 │   └── gui/           # Window and panels, RunConfig, runner.py (supervision), worker.py (child process), outputs, 3D viewer
 ├── tests/             # pytest suite
-├── data/              # Sample meshes: 1-monkey-test, 2-shiba, 3-bust, 5-dinossauro (licenses in data/LICENSE.md)
+├── data/              # Samples in 01-01-2027-claude-opus-5_6/: 1-monkey-test, 2-shiba to 5-dinossauro, LICENSE.md
 ├── examples/output/   # Recorded example results, used by the tests
 ├── environments/      # Conda environment and Windows CUDA snapshot
 └── pyproject.toml
@@ -77,15 +77,15 @@ The window opens separately, and the prompt returns without a message. If no win
 
 ## Try it with the samples
 
-1. In **Ground truth (GT)**, select `code/data/1-monkey-test/gt.stl`.
-2. In **Reconstruction (RM)**, select `code/data/1-monkey-test/mod.stl`.
+1. In **Ground truth (GT)**, select `code/data/01-01-2027-claude-opus-5_6/1-monkey-test/gt.stl`.
+2. In **Reconstruction (RM)**, select `code/data/01-01-2027-claude-opus-5_6/1-monkey-test/mod.stl`.
 3. Choose a **new output folder**, so earlier results are not overwritten.
 4. Keep **Geometric** and **Perceptual** enabled, and **Compute device (LPIPS)** on **Auto — prefer CUDA**.
 5. Click **Run evaluation**.
 
 Before the run, the viewer shows the RM scaled and centred on the GT, for display only. After the run, it shows the RM aligned by ICP and the heatmap; the **Results** tab shows perceptual statistics and images. Compare the CSVs with the [recorded example metrics](examples/output/metrics/); small differences, especially between CPU and GPU, are possible.
 
-Only `1-monkey-test` has recorded reference results. `2-shiba`, `3-bust` and `5-dinossauro` each have a GT, a reconstructed mesh (`mod-*.stl`) and a reference image.
+Only `1-monkey-test` has recorded reference results. `2-shiba`, `3-bust`, `4-house` and `5-dinossauro` each have a GT, a reconstructed mesh (`mod-*.stl`, made with Claude Opus 5.6) and a reference image.
 
 ## How it works
 
@@ -142,9 +142,9 @@ For development and tests. Inside `code`, use separate output folders, because b
 from meshcomparison.geometry.pipeline import run_pipeline as run_geometry
 from meshcomparison.perceptual.pipeline import run_pipeline as run_perceptual
 
-run_geometry("data/1-monkey-test/gt.stl", "data/1-monkey-test/mod.stl", "output/geometry",
+run_geometry("data/01-01-2027-claude-opus-5_6/1-monkey-test/gt.stl", "data/01-01-2027-claude-opus-5_6/1-monkey-test/mod.stl", "output/geometry",
              width=320, height=240)
-run_perceptual("data/1-monkey-test/gt.stl", "data/1-monkey-test/mod.stl", "output/perceptual",
+run_perceptual("data/01-01-2027-claude-opus-5_6/1-monkey-test/gt.stl", "data/01-01-2027-claude-opus-5_6/1-monkey-test/mod.stl", "output/perceptual",
                num_views=10, save_views=(1, 5, 10), width=320, height=240, device="cpu")
 ```
 

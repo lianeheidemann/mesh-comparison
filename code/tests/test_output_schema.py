@@ -7,7 +7,7 @@ import pandas as pd
 from meshcomparison.gui.config import RunConfig, build_commands
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = ROOT / "data" / "1-monkey-test"
+SAMPLES = ROOT / "data" / "01-01-2027-claude-opus-5_6" / "1-monkey-test"
 ORIGINAL = ROOT / "examples" / "output" / "metrics"  # record of a run of the original pipelines
 
 

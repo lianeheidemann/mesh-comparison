@@ -22,7 +22,7 @@ From the original project, [ThiagoFigueiroRibeiro/MeshComparison](https://github
 
 - **Source:** ["Mushroom House"](https://sketchfab.com/3d-models/mushroom-house-530d651e7f07481b859d64bce100a3e5) by [lettier](https://sketchfab.com/lettier)
 - **License:** [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/): credit the author, no commercial use, modified versions must not be distributed.
-- **Changes:** `gt-house.stl` is an STL version of the original, without textures.
+- **Files:** not included in this repository.
 
 ## 5-dinossauro
 

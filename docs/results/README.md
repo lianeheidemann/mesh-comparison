@@ -1,6 +1,6 @@
 # Resultados de exemplo — registro histórico
 
-Execução dos dois pipelines com `code/data/sample/1-monkey/gt.stl` (GT) e `code/data/sample/1-monkey/mod.stl` (RM), em CPU.
+Execução dos dois pipelines com `code/data/1-monkey-test/gt.stl` (GT) e `code/data/1-monkey-test/mod.stl` (RM), em CPU.
 
 - **Alinhamento:** ignorado. O MSE normalizado antes do alinhamento (**0,0000730103**) ficou abaixo do limiar (**0,0001**).
 - **Diagonal da caixa delimitadora da GT:** **3,77537 unidades STL**. O formato STL não registra a unidade física.
@@ -116,4 +116,4 @@ Cada imagem mostra GT e RM lado a lado.
 
 - **Não é uma validação sistemática.** Malhas deslocadas, redimensionadas, com buracos ou com outras densidades continuam no [plano de validação](../implementation/README.md).
 - **CUDA não foi testada.** O ambiente usado tinha PyTorch só para CPU; suas versões estão em [`environment-lock.yml`](../../code/environments/environment-lock.yml).
-- Os CSVs guardam os caminhos usados na execução (`data/samples/`). As mesmas malhas estão hoje em `code/data/sample/1-monkey/`.
+- Os CSVs guardam os caminhos usados na execução (`data/samples/`). As mesmas malhas estão hoje em `code/data/1-monkey-test/`.
